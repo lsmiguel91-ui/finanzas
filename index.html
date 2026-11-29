@@ -856,7 +856,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='v48'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='v49'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-11-28'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -1023,6 +1023,29 @@ function migrarGllReinversionV48(){
   db._migGllV48=true;
   save();
 }
+// Reinversiones de agosto 2026: con los cobros del lote vendido en julio (ya marcados
+// como flujo de inversiones) se abrieron plazos fijos, pero se anotaron como ahorro
+// ordinario. Sumaban como ahorro del mes frente a un ingreso que ya no incluye el
+// retorno, e inflaban la tasa de ahorro. Pasan a «Reinversión» con flujoInv, como las
+// de octubre. Criterio: egresos de ahorro de ago-2026 anotados desde el primer cobro
+// del lote; el ahorro mensual, anotado antes, no se toca. Si lo que se reclasificaría
+// supera lo cobrado, no se hace nada. Solo cambia la clasificación: el cash no cambia.
+function migrarReinversionAgo26V49(){
+  if(db._migReinvAgo26)return;
+  const movs=db.movimientos||[];
+  const enAgo26=m=>{const d=parseLocalDate(m.fecha);return d.getFullYear()===2026&&d.getMonth()===7;};
+  const cobros=movs.filter(m=>m.tipo==='ingreso'&&m.categoria==='Retorno Inversión'&&m.flujoInv&&enAgo26(m));
+  if(!cobros.length)return; // datos aún no leídos: esperar, sin bandera
+  const desde=cobros.map(m=>m.fecha).sort()[0];
+  const cobrado=cobros.reduce((t,m)=>t+(m.monto||0),0);
+  const cand=movs.filter(m=>m.tipo==='egreso'&&!esFlujoInv(m)&&CAT_AHO.includes(m.categoria)&&enAgo26(m)&&m.fecha>=desde);
+  const total=cand.reduce((t,m)=>t+(m.monto||0),0);
+  if(total>cobrado+0.005){console.warn('[migReinvAgo26] lo reclasificable supera lo cobrado: no se aplica');return;}
+  cand.forEach(m=>{m.categoria='Reinversión';m.flujoInv=true;});
+  db._migReinvAgo26=true;
+  recalcHistMes(2026,7);
+  save();
+}
 // Lista única de migraciones (cada una con su bandera: solo actúa si falta).
 function correrMigraciones(){
   limpiarMayo();
@@ -1039,6 +1062,7 @@ function correrMigraciones(){
   migrarSalidaAgo26();
   migrarRetornosFlujoV43();
   migrarGllReinversionV48();
+  migrarReinversionAgo26V49();
 }
 // Tras combinar dentro de un guardado. Con tope: si un equipo con código viejo pisara
 // la hoja una y otra vez, migrar y volver a guardar sin fin martillaría el script.

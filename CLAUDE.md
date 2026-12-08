@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 8-dic-2026** (interno v54)
+Última publicación: **App actualizada 8-dic-2026** (interno v55)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -252,16 +252,12 @@ cuándo venderlo; los reproductores (`noVenta`) van en una línea aparte. **No p
 editar desde la nube) y **no recalcula nada**: los números son los del panel 📊 de Ganadería. Solo aparece en el
 navegador donde se abrió Ganadería; si el cálculo tiene más de 7 días, avisa. **No suma al patrimonio: decisión del usuario (8-dic-2026), no volver a proponerlo.** Pendiente de verificar en la próxima sincronización: si la tarjeta del lote en Finanzas muestra la pantalla «📝 Supuestos» (v50), el Apps Script deja pasar `senal.proy`; si sigue la tarjeta vieja, el script la descarta y habría que pedirle al usuario un cambio en `syncGanaderia`.
 
-## Supuestos de venta del lote (Inversiones → ganado, desde v50)
+## Señal Asogan y supuestos del lote: fuera de Finanzas (desde v55)
 
-Misma pantalla que la Bitácora Ganadera (pedido del usuario, 8-dic-2026: «menos números, más gráficas»).
-Ganadería manda en `senal.proy` los datos de partida (peso de compra y cabezas vivas por ítem, precio
-ASOGAN proyectado por mes, costos, CPN y los supuestos que el usuario guardó allá). `finProyLote(p, sup)`
-recalcula con las **mismas fórmulas lineales** que `proyeccionVentaLote()` de Ganadería (verificado con los
-datos reales: $415 y 7,4 %/año en ambas). Celdas azules → 3 cuadros → veredicto → gráfica «tu ganancia según
-el precio». Lo que se escribe aquí es **simulación en memoria (`_finSup`), no se guarda**: los supuestos reales
-viven en Ganadería. La tarjeta anterior de la señal quedó en «Ver detalle». Si un lote no trae `proy`
-(Ganadería vieja o Apps Script que lo descarte), se ve la tarjeta de antes.
+Pedido del usuario (8-dic-2026): ese análisis se hace **solo en la Bitácora Ganadera**. Se quitaron de Inversiones la
+tarjeta «📊 Señal Asogan — Timing de venta» y la pantalla de supuestos (v50: `finProyLote`, `finSup*`,
+`renderGanadoAsogan` y su CSS). Ganadería puede seguir mandando `senal` (y `senal.proy`): Finanzas lo guarda en el
+lote pero ya no lo muestra en esa tarjeta. No volver a ponerlo sin que el usuario lo pida.
 
 ## Panel (pestaña 🚀, desde v46)
 

@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 8-dic-2026** (interno v52)
+Última publicación: **App actualizada 8-dic-2026** (interno v53)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -228,6 +228,14 @@ El Análisis Portafolio 20/50/30 reparte por **lo aportado** (igual que ganado y
 La tabla de metas tiene la columna «Saldo hoy» (`pnSaldoMeta`) con «🏦 banco <fecha>» o «estimado». No toca
 el efectivo (`efectivoHoy` no usa el saldo de las metas). Regla para el usuario: actualizar el saldo real
 cuando revise el banco; los retiros y aportes se siguen registrando igual.
+
+## Animales propios de El Quinche (Inversiones → ganado, desde v53)
+
+`renderAnimalesLM()` lee del localStorage la clave `ganaderia_valores_animales` que deja la Bitácora Ganadera
+(mismo sitio lsmiguel91-ui.github.io = mismo localStorage) y muestra por animal: pide, vale aprox., no menos de y
+cuándo venderlo; los reproductores (`noVenta`) van en una línea aparte. **No pasa por el Apps Script** (no se puede
+editar desde la nube) y **no recalcula nada**: los números son los del panel 📊 de Ganadería. Solo aparece en el
+navegador donde se abrió Ganadería; si el cálculo tiene más de 7 días, avisa. No suma al patrimonio.
 
 ## Supuestos de venta del lote (Inversiones → ganado, desde v50)
 

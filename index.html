@@ -721,6 +721,8 @@ details[open] summary::before{transform:rotate(90deg);}
   </div>
   <!-- ALERTA ASOGAN: mejor mes para vender según lotes activos -->
   <div id="ganado-asogan-alerta" style="margin-top:10px;"></div>
+  <!-- Animales propios de El Quinche: valores que deja la Bitácora Ganadera en el localStorage del mismo sitio -->
+  <div id="ganado-animales-lm" style="margin-top:10px;"></div>
   </div>
 
   <!-- PLAZO FIJO -->
@@ -3624,6 +3626,40 @@ function renderGanado(){
     } else gr.textContent='—';
   }
   renderGanadoAsogan();
+  renderAnimalesLM();
+}
+
+// ══ Animales propios (El Quinche) ══
+// La Bitácora Ganadera vive en el mismo sitio (lsmiguel91-ui.github.io), así que comparte el localStorage:
+// al abrirse deja en 'ganaderia_valores_animales' lo que muestra su panel «¿Cuánto pedir?». Aquí solo se lee
+// (no se recalcula nada: los números son los de Ganadería) y no pasa por el Apps Script.
+function renderAnimalesLM(){
+  const el=document.getElementById('ganado-animales-lm'); if(!el)return;
+  let d=null; try{d=JSON.parse(localStorage.getItem('ganaderia_valores_animales')||'null');}catch(e){}
+  const caja=c=>`<div style="background:rgba(120,170,110,.06);border:1px solid rgba(120,170,110,.22);border-radius:10px;padding:12px 14px;">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--ok);letter-spacing:.06em;margin-bottom:8px;">🐄 Tus animales · El Quinche</div>${c}</div>`;
+  if(!d||!Array.isArray(d.animales)){el.innerHTML=caja('<div style="font-size:11px;color:var(--tx3);">Abre la Bitácora Ganadera en este mismo navegador y aquí verás cuánto pedir por cada animal.</div>');return;}
+  const MES=['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const usd=v=>v==null?'—':'$'+Math.round(v).toLocaleString('es-EC');
+  const fcorta=f=>{const p=String(f||'').split('-');return p.length===3?(+p[2])+'-'+MES[+p[1]]+'-'+p[0]:'';};
+  const [y,m,dd]=String(d.fecha||'').split('-').map(Number);
+  const dias=y?Math.round((new Date()-new Date(y,m-1,dd))/86400000):999;
+  const venta=d.animales.filter(a=>!a.noVenta), fuera=d.animales.filter(a=>a.noVenta);
+  const filas=venta.map(a=>{
+    const cuando=a.rec?(a.rec.m===0?'<strong style="color:var(--warn);">véndelo ya</strong>':`en ~${a.rec.m} ${a.rec.m===1?'mes':'meses'} (${MES[a.rec.mes]} ${a.rec.anio}) · ~${usd(a.rec.valor)}`)
+      :a.sinCubrir?'no cubre lo invertido: vale como reproductor':a.vale!=null?'sigue creciendo: espera':'sin pesaje';
+    return `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);">
+      <div style="font-size:12px;font-weight:700;color:var(--tx);">${a.nombre} <span style="font-weight:400;color:var(--tx3);font-size:10px;">${a.tipo}${a.pesoKg?' · ~'+a.pesoKg+' kg':''}</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:5px 0 3px;text-align:center;">
+        <div><div style="font-size:9px;color:var(--tx3);">Pide</div><div style="font-size:15px;font-weight:700;color:var(--ok);">${usd(a.pide)}</div></div>
+        <div><div style="font-size:9px;color:var(--tx3);">Vale aprox.</div><div style="font-size:15px;font-weight:700;color:var(--tx);">${usd(a.vale)}</div></div>
+        <div><div style="font-size:9px;color:var(--tx3);">No menos de</div><div style="font-size:15px;font-weight:700;color:var(--err);">${usd(a.minimo)}</div></div>
+      </div>
+      <div style="font-size:10.5px;color:var(--tx2);">📅 ${cuando}</div></div>`;
+  }).join('');
+  const fueraTxt=fuera.length?`<div style="font-size:10px;color:var(--tx3);margin-top:6px;">Fuera de venta: ${fuera.map(a=>a.nombre+' ('+(['vaca','vacona'].includes(a.tipo)?'madre':'reproductor')+')').join(', ')}.</div>`:'';
+  el.innerHTML=caja((filas||'<div style="font-size:11px;color:var(--tx3);">Ningún animal a la venta.</div>')+fueraTxt
+    +`<div style="font-size:10px;color:${dias>7?'var(--warn)':'var(--tx3)'};margin-top:6px;">Calculado por la Bitácora Ganadera el ${fcorta(d.fecha)}${dias>7?' — abre Ganadería para actualizarlo':''}. El detalle y la gráfica están allá, en 📊 de cada animal.</div>`);
 }
 
 // ══ Supuestos de venta del lote (misma pantalla que la Bitácora Ganadera) ══

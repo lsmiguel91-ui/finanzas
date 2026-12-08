@@ -876,7 +876,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='v51'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='v52'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-12-08'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -5590,7 +5590,8 @@ function renderPortafolio(){
           <span style="font-size:10px;color:var(--tx3);">meta 30%</span>
         </div>
         ${barra(pctM,'var(--ac5)',30)}
-        <div style="margin-top:8px;font-size:11px;color:var(--tx2);">${fm(capMetas)}</div>
+        <div style="margin-top:8px;font-size:11px;color:var(--tx2);">${fm(capMetas)} <span style="font-size:9px;color:var(--tx3);">aportado</span></div>
+        <div style="font-size:9px;color:var(--tx3);" title="Lo que hay hoy en las metas (columna «Saldo hoy»). El reparto 20/50/30 compara lo aportado, igual que ganado y plazo fijo.">saldo hoy ${fm(capMetasHoy)}</div>
         <div style="font-size:10px;color:${difM>=0?'var(--ok)':'var(--warn)'};margin-top:2px;">${difM>=0?'Necesita: +'+fm(difM):'Exceso: '+fm(Math.abs(difM))}</div>
         <div style="font-size:10px;color:var(--tx3);margin-top:4px;">Retorno est.: <span style="color:var(--ok);">${fm(retMetas)}/año</span></div>
         <div style="font-size:9px;color:var(--tx3);opacity:.75;">${fm(capMetas)} × ${(tasaMetasAnual*100).toFixed(2)}% anual (real)</div>

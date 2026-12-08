@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 8-dic-2026** (interno v50)
+Última publicación: **App actualizada 8-dic-2026** (interno v51)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -206,6 +206,18 @@ hoja, con su revisión). Lo que difiere entre ambas son cambios aún no subidos.
   abierto por falta de señal.
 - Las migraciones están en una sola función, `correrMigraciones()`.
 
+
+## Saldo real de las metas (Inversiones → metas, desde v51)
+
+El saldo de una meta es una **estimación** (tramos + aportes extra − retiros + interés compuesto), y se
+separaba del banco. Cada meta puede guardar `saldoReal: {monto, fecha}` (sección «🏦 Saldo real según el
+banco» del modal). `calcMetaConRetiros(..., ancla)` (8.º parámetro; todas las llamadas con `inv` pasan
+`inv.saldoReal`): en el mes de esa fecha aplica lo fechado hasta ese día, **reemplaza el saldo por el del
+banco** (se da por incluido el aporte de ese mes y ese mes no suma interés estimado) y sigue con lo posterior.
+Con ancla, el interés = saldo − aportado; si sale negativo la tabla avisa «¿falta un retiro?» (no se esconde).
+La tabla de metas tiene la columna «Saldo hoy» (`pnSaldoMeta`) con «🏦 banco <fecha>» o «estimado». No toca
+el efectivo (`efectivoHoy` no usa el saldo de las metas). Regla para el usuario: actualizar el saldo real
+cuando revise el banco; los retiros y aportes se siguen registrando igual.
 
 ## Supuestos de venta del lote (Inversiones → ganado, desde v50)
 

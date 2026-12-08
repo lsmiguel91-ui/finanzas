@@ -750,9 +750,9 @@ details[open] summary::before{transform:rotate(90deg);}
       <button class="btn btn-p btn-sm" onclick="openInvModal('metas',null)">+ Añadir</button>
     </div>
     <div style="overflow-x:auto;"><table>
-      <thead><tr><th>Entidad</th><th class="tr">Aporte/Mes</th><th class="tr">Tasa Anual%</th><th class="tr">Plazo</th><th class="tr">Aportado</th><th class="tr">Interés</th><th class="tr">Total Final</th><th>Fin</th><th class="tc">Acc.</th></tr></thead>
+      <thead><tr><th>Entidad</th><th class="tr">Aporte/Mes</th><th class="tr">Tasa Anual%</th><th class="tr">Plazo</th><th class="tr">Aportado</th><th class="tr">Interés</th><th class="tr" title="Lo que hay hoy en la meta. 🏦 = parte del saldo real que escribiste del banco">Saldo hoy</th><th class="tr">Total Final</th><th>Fin</th><th class="tc">Acc.</th></tr></thead>
       <tbody id="m-body"></tbody>
-      <tfoot><tr class="trow"><td>TOTAL</td><td class="tr mono" id="m-ap">-</td><td></td><td></td><td class="tr mono" id="m-cap">-</td><td class="tr mono pos" id="m-int">-</td><td class="tr mono" id="m-tot" style="color:var(--gold)">-</td><td colspan="2"></td></tr></tfoot>
+      <tfoot><tr class="trow"><td>TOTAL</td><td class="tr mono" id="m-ap">-</td><td></td><td></td><td class="tr mono" id="m-cap">-</td><td class="tr mono pos" id="m-int">-</td><td class="tr mono" id="m-hoy">-</td><td class="tr mono" id="m-tot" style="color:var(--gold)">-</td><td colspan="2"></td></tr></tfoot>
     </table></div>
   </div>
 
@@ -876,7 +876,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='v50'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='v51'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-12-08'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -2272,7 +2272,7 @@ function retornoGanado(inv,venta){if(inv&&inv.origen==='ganaderia')return venta;
 // (p. ej. 'gld_…', 'glm_…' de la Bitácora) entre comillas. Sin comillas daban ReferenceError.
 function jsArg(v){return typeof v==='number'?String(v):"'"+String(v).replace(/[\\']/g,'\\$&').replace(/"/g,'&quot;')+"'";}
 function saldoFinalMeta(inv){
-  return calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,inv.plazo||12,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]).saldo;
+  return calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,inv.plazo||12,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal).saldo;
 }
 function crearMovFlujo(tipoMov,fecha,monto,desc){
   const mov={id:Date.now()+Math.floor(Math.random()*100000),fecha,monto:Math.round(monto*100)/100,
@@ -3035,7 +3035,7 @@ function calcSimFinca(){
   let capMetas=0,utilMetas=0;
   (db.inv.metas||[]).forEach(inv=>{
     const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,
-      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     capMetas+=res.capitalReal||0;
     utilMetas+=(res.saldo||0)-(res.capitalReal||0);
   });
@@ -3118,7 +3118,7 @@ function renderFincaTracker(){
   (db.inv.metas||[]).forEach(inv=>{
     const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,
       Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),
-      inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+      inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     capMetas+=res.capitalReal||0;
     utilMetas+=(res.saldo||0)-(res.capitalReal||0);
   });
@@ -3246,7 +3246,7 @@ function pnGastoTipico(){
   return pnMediana(pnMesesCerrados(PN_MESES_REF).map(({yr,mi,h})=>(h.ev||0)+(h.imp||0)+(h.deu||0)+getTCMes(yr,mi)));
 }
 function pnSaldoMeta(inv){
-  return calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]).saldo||0;
+  return calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal).saldo||0;
 }
 function pnCartera(){
   const gan=(db.inv.ganado||[]).filter(i=>!i.ventaReal).reduce((s,i)=>s+(i.cap||0),0);
@@ -3884,20 +3884,30 @@ function renderPlazo(){
   document.getElementById('p-tot').textContent=fm(tot+totu);
 }
 
+function fechaCortaMeta(f){const [a,m,d]=(f||'').split('-');return a&&m&&d?(+d)+'-'+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m-1]+'-'+a:'';}
+function getSaldoRealDelModal(){
+  const f=document.getElementById('mi-sr-fecha')?.value||'';
+  const v=document.getElementById('mi-sr-monto')?.value;
+  const m=parseFloat(v);
+  return (f&&v!==''&&isFinite(m)&&m>=0)?{monto:Math.round(m*100)/100,fecha:f}:null;
+}
 function renderMetas(){
   const tb=document.getElementById('m-body');
-  if(!db.inv.metas.length){tb.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--tx3);padding:14px;">Sin registros — usa "+ Añadir"</td></tr>';}
+  if(!db.inv.metas.length){tb.innerHTML='<tr><td colspan="10" style="text-align:center;color:var(--tx3);padding:14px;">Sin registros — usa "+ Añadir"</td></tr>';}
   else tb.innerHTML=db.inv.metas.map(inv=>{
-    const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,inv.plazo||12,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+    const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,inv.plazo||12,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     const fin=inv.fi?addM(inv.fi,inv.plazo||12):'—';
     const tieneRetiros=(inv.retiros||[]).length>0;
+    const hoyM=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
+    const sr=inv.saldoReal&&inv.saldoReal.fecha?inv.saldoReal:null;
     return `<tr>
       <td><strong>${inv.nombre?(inv.nombre+' — '+inv.desc):(inv.desc||'—')}</strong>${tieneRetiros?` <span style="font-size:9px;color:var(--err);background:rgba(252,129,129,.12);padding:1px 5px;border-radius:4px;">-retiros</span>`:''}</td>
       <td class="mono tr" style="font-size:11px;">${inv.tramosAporte&&inv.tramosAporte.length>1?inv.tramosAporte.map(t=>fm(t.monto)).join('→'):fm(inv.aporte||0)}/mes</td>
       <td class="mono tr">${(inv.tasaA||0).toFixed(2)}%</td>
       <td class="tc">${inv.plazo||12}m</td>
       <td class="mono tr">${fm(res.capitalReal)}</td>
-      <td class="mono tr pos">${fm(res.interes)}</td>
+      <td class="mono tr ${res.interes<0?'neg':'pos'}"${res.interes<0?' title="El banco tiene menos de lo que pusiste: ¿falta registrar un retiro?"':''}>${res.interes<0?'−':''}${fm(res.interes)}${res.interes<0?'<div style="font-size:9px;white-space:nowrap;">¿falta un retiro?</div>':''}</td>
+      <td class="mono tr">${fm(hoyM.saldo)}<div style="font-size:9px;color:var(--tx3);white-space:nowrap;">${sr?'🏦 banco '+fechaCortaMeta(sr.fecha):'estimado'}</div></td>
       <td class="mono tr" style="color:var(--gold)">${fm(res.saldo)}</td>
       <td class="mono" style="font-size:11px;">${fin}</td>
       <td class="tc" style="white-space:nowrap;">
@@ -3906,15 +3916,17 @@ function renderMetas(){
         <button class="btn btn-d btn-sm" onclick="delInv('metas',${jsArg(inv.id)})">🗑️</button>
       </td></tr>`;
   }).join('');
-  let totAp=0,totC=0,totI=0,totF=0;
+  let totAp=0,totC=0,totI=0,totF=0,totH=0;
   const now_rm=new Date();
   db.inv.metas.forEach(inv=>{
-    const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,inv.plazo||12,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+    const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,inv.plazo||12,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     // El total debe reflejar el aporte VIGENTE, no el primer tramo: con tramos
     // 400→600→900 el total sumaba 400 y mostraba $901 en vez de $1.500.
     totAp+=tramoVigente(inv,now_rm.getFullYear(),now_rm.getMonth()); // aporte, sin el recargo de la entidad
     totC+=res.capitalReal;totI+=res.interes;totF+=res.saldo;
+    totH+=pnSaldoMeta(inv);
   });
+  const _mh=document.getElementById('m-hoy'); if(_mh)_mh.textContent=fm(totH);
   document.getElementById('m-ap').textContent=fm(totAp)+'/mes';
   document.getElementById('m-cap').textContent=fm(totC);
   document.getElementById('m-int').textContent=fm(totI);
@@ -3927,7 +3939,7 @@ function renderMetas(){
   let totICint=0,totICcap=0;
   db.inv.metas.forEach(inv=>{
     const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,
-      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     const nombre=inv.nombre?(inv.nombre+' — '+inv.desc):(inv.desc||'IC');
     icCapLines.push(`${nombre}: ${fm(res.capitalReal||0)} cap`);
     totICcap+=res.capitalReal||0;
@@ -3948,7 +3960,7 @@ function renderMetas(){
   });
   db.inv.metas.forEach(inv=>{
     const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,
-      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     const nombre=inv.nombre?(inv.nombre+' — '+inv.desc):(inv.desc||'IC');
     const u=(res.saldo||0)-(res.capitalReal||0);
     utilICLines.push(`${nombre}: +${fm(u)} int`);
@@ -3991,7 +4003,7 @@ function updateInvKpis(){
   // IC Metas: capital real y utilidad a hoy
   (db.inv.metas||[]).forEach(inv=>{
     const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,
-      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     capIC+=res.capitalReal||0;
     utilIC+=(res.saldo||0)-(res.capitalReal||0);
   });
@@ -4160,6 +4172,15 @@ function openInvModal(type,id){
       <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--ok);margin-bottom:8px;">💵 Aportes adicionales (décimos, ahorro extra)</div>
       <div id="aportes-container">${aportesHtml||'<div style="font-size:11px;color:var(--tx3);margin-bottom:6px;">Sin aportes adicionales registrados</div>'}</div>
       <button onclick="agregarAporteRow()" style="background:rgba(104,211,145,.1);border:1px dashed rgba(104,211,145,.4);border-radius:7px;padding:6px 12px;color:var(--ok);cursor:pointer;font-size:12px;width:100%;margin-top:4px;">+ Añadir aporte adicional</button>
+    </div>
+    <div style="margin-top:8px;padding:10px 12px;background:rgba(246,201,14,.06);border:1px solid rgba(246,201,14,.3);border-radius:9px;">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">🏦 Saldo real según el banco</div>
+      <div style="font-size:11px;color:var(--tx3);margin-bottom:8px;">Copia lo que dice el banco hoy. Desde esa fecha la app parte de ese monto y solo suma los aportes, retiros e interés que vengan después (el aporte de ese mes se da por hecho). Vacío = lo estima la app.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <div class="fg" style="margin:0;"><label style="font-size:10px;">Fecha del saldo</label><input type="date" id="mi-sr-fecha" max="${today()}" value="${inv?.saldoReal?.fecha||''}" onchange="prevCalc()"/></div>
+        <div class="fg" style="margin:0;"><label style="font-size:10px;">Saldo en el banco ($)</label><input type="number" inputmode="decimal" id="mi-sr-monto" value="${inv?.saldoReal?.monto??''}" placeholder="0.00" step="0.01" oninput="if(this.value&&!document.getElementById('mi-sr-fecha').value)document.getElementById('mi-sr-fecha').value=today();prevCalc()"/></div>
+      </div>
+      <div id="mi-sr-info" style="font-size:11px;color:var(--tx3);margin-top:6px;"></div>
     </div>`;
   }
   html+=`<div id="mi-calc" style="margin-top:8px;padding:10px;background:var(--sf2);border-radius:8px;font-size:12px;color:var(--tx3);">Completa los datos para ver el cálculo.</div>`;
@@ -4286,8 +4307,14 @@ function getMesesHastaHoy(fi){
   return Math.max(1, mesesBase+incluirMesActual);
 }
 
-function calcMetaConRetiros(fi,aporte,tasaA,plazo,retiros,aportesExtra,tramosAporte){
+// ancla: {monto, fecha} — saldo real según el banco. En el mes de esa fecha el saldo
+//   pasa a ser ese monto (incluye el aporte del mes y lo fechado hasta ese día; ese mes no
+//   suma interés estimado: el banco ya lo trae). Desde ahí se sigue calculando igual.
+function calcMetaConRetiros(fi,aporte,tasaA,plazo,retiros,aportesExtra,tramosAporte,ancla){
   const tm=(tasaA||0)/100/12;
+  const anc=(ancla&&ancla.fecha&&isFinite(+ancla.monto)&&+ancla.monto>=0)?{monto:+ancla.monto,fecha:ancla.fecha}:null;
+  const ancYm=anc?anc.fecha.slice(0,7):'';
+  let anclado=false, ajusteReal=0, estimadoEnAncla=null;
   const inicio=parseLocalDate(fi||today());
 
   // Ordenar tramos por fecha
@@ -4327,8 +4354,13 @@ function calcMetaConRetiros(fi,aporte,tasaA,plazo,retiros,aportesExtra,tramosApo
 
     // 2. Aportes adicionales puntuales de este mes
     const ymMes=fechaMes.getFullYear()+'-'+(String(fechaMes.getMonth()+1).padStart(2,'0'));
+    const esAncla=!!anc&&ymMes===ancYm;
+    // En el mes del ancla primero va lo fechado hasta ese día, luego el saldo del banco, luego lo posterior
+    const pasos=esAncla?[r=>(r.fecha||'')<=anc.fecha, r=>(r.fecha||'')>anc.fecha]:[()=>true];
+    pasos.forEach((filtro,ip)=>{
+    if(esAncla&&ip===1){estimadoEnAncla=saldo;ajusteReal=anc.monto-saldo;saldo=anc.monto;anclado=true;}
     apExtOrd.forEach(r=>{
-      if(r.aplicado)return;
+      if(r.aplicado||!filtro(r))return;
       if((r.fecha||'').slice(0,7)===ymMes){
         saldo+=r.monto;
         totalAportadoExtra+=r.monto;
@@ -4338,22 +4370,25 @@ function calcMetaConRetiros(fi,aporte,tasaA,plazo,retiros,aportesExtra,tramosApo
 
     // 3. Retiros de este mes
     retsOrd.forEach(r=>{
-      if(r.aplicado)return;
+      if(r.aplicado||!filtro(r))return;
       if((r.fecha||'').slice(0,7)===ymMes){
         saldo=Math.max(0,saldo-r.monto);
         totalRetirado+=r.monto;
         r.aplicado=true;
       }
     });
+    });
 
-    // 4. Interés compuesto sobre el saldo real del mes
-    const interesMes=saldo*tm;
+    // 4. Interés compuesto sobre el saldo real del mes (el mes del ancla ya lo trae el banco)
+    const interesMes=esAncla?0:saldo*tm;
     interesAcumulado+=interesMes;
     saldo+=interesMes;
   }
 
   const capitalReal=(totalAportadoBase+totalAportadoExtra)-totalRetirado;
-  const interes=Math.max(0,interesAcumulado);
+  // Con saldo real del banco, el interés es lo que hay menos lo que se puso (puede salir negativo
+  // si falta registrar un retiro: eso es una señal, no se esconde)
+  const interes=anclado?saldo-capitalReal:Math.max(0,interesAcumulado);
 
   return {
     saldo,
@@ -4362,7 +4397,10 @@ function calcMetaConRetiros(fi,aporte,tasaA,plazo,retiros,aportesExtra,tramosApo
     totalAportadoBase,
     totalAportadoExtra,
     totalRetirado,
-    interes
+    interes,
+    anclado,
+    ajusteReal,
+    estimadoEnAncla
   };
 }
 
@@ -4442,8 +4480,15 @@ function prevCalc(){
     if(ta&&pl&&tramosModal.length>0){
       const retiros=getRetirosDelModal();
       const aportesExtraModal=getAportesDelModal();
-      const res=calcMetaConRetiros(fi,ap,ta,pl,retiros,aportesExtraModal,tramosModal);
+      const srM=getSaldoRealDelModal();
+      const res=calcMetaConRetiros(fi,ap,ta,pl,retiros,aportesExtraModal,tramosModal,srM);
       const fin=addM(fi,pl);
+      const srInfo=document.getElementById('mi-sr-info');
+      if(srInfo){
+        if(srM&&res.anclado){const d=res.ajusteReal;srInfo.innerHTML=`La app estimaba <strong>${fm(res.estimadoEnAncla)}</strong> a esa fecha · diferencia <strong style="color:${d<0?'var(--err)':'var(--ok)'}">${d>=0?'+':'−'}${fm(d)}</strong>${d<-50?' · si sacaste dinero, regístralo arriba como retiro':''}`;}
+        else if(srM)srInfo.textContent='⚠️ Esa fecha está fuera del plazo de la meta: no se usa.';
+        else srInfo.textContent='';
+      }
       let partes=[];
       if(res.totalRetirado>0) partes.push(`Retiros: <span style="color:var(--err)">${fm(res.totalRetirado)}</span>`);
       if(res.totalAportadoExtra>0) partes.push(`Aportes extra: <span style="color:var(--ok)">${fm(res.totalAportadoExtra)}</span>`);
@@ -4502,6 +4547,7 @@ function saveModal(){
     obj.retiros=getRetirosDelModal();
     obj.aportesExtra=getAportesDelModal();
     obj.tramosAporte=getTramosDelModal();
+    const _sr=getSaldoRealDelModal(); if(_sr)obj.saldoReal=_sr;
     // Detectar aportes/retiros NUEVOS (los ya existentes conservan su origen y no se vuelven a registrar)
     const nuevos=(lista,prev)=>{const pool=[...(prev||[])];const out=[];
       lista.forEach(r=>{const i=pool.findIndex(x=>x.fecha===r.fecha&&Math.abs(x.monto-r.monto)<0.005);
@@ -4637,7 +4683,7 @@ function analisisEscenarios(){
   db.inv.metas.forEach(inv=>{
     const fiD=new Date(inv.fi||today());
     const mT=Math.max(1,Math.min(Math.round((_aho-fiD)/(1000*60*60*24*30.44)),inv.plazo||12));
-    const r=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,mT,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+    const r=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,mT,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     capM+=r.saldo;
   });
   const saldo=calcSaldoAcum();
@@ -4916,7 +4962,7 @@ function analisisMesCurso(){
   let _capM=0,_utilM=0;
   (db.inv.metas||[]).forEach(inv=>{
     const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,
-      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     _capM+=res.capitalReal||0;
     _utilM+=(res.saldo||0)-(res.capitalReal||0);
   });
@@ -5437,10 +5483,10 @@ function renderPortafolio(){
   db.inv.metas.forEach(inv=>{
     // capitalReal A HOY (no a fin de plazo) → consistente con la ficha "IC Metas" superior
     const mHoy=Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi));
-    const resHoy=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,mHoy,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+    const resHoy=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,mHoy,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     capMetas+=resHoy.capitalReal;   // capital aportado a hoy
     capMetasHoy+=resHoy.saldo;      // saldo (capital+interés) a hoy
-    const resFin=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,inv.plazo||12,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+    const resFin=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,inv.plazo||12,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     capMetasFin+=resFin.saldo;      // saldo a fin de plazo (solo para el simulador)
   });
   const total=capGanado+capPlazo+capMetas;
@@ -5470,7 +5516,7 @@ function renderPortafolio(){
   let _wM=0,_sM=0;
   db.inv.metas.forEach(inv=>{
     const mHoy=Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi));
-    const r=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,mHoy,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[]);
+    const r=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,mHoy,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     _wM+=r.capitalReal; _sM+=r.capitalReal*(inv.tasaA||0);
   });
   const tasaMetasAnual=_wM>0?(_sM/_wM/100):0;

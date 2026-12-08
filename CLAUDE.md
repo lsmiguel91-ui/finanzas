@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 28-nov-2026** (interno v49)
+Última publicación: **App actualizada 8-dic-2026** (interno v50)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -206,6 +206,17 @@ hoja, con su revisión). Lo que difiere entre ambas son cambios aún no subidos.
   abierto por falta de señal.
 - Las migraciones están en una sola función, `correrMigraciones()`.
 
+
+## Supuestos de venta del lote (Inversiones → ganado, desde v50)
+
+Misma pantalla que la Bitácora Ganadera (pedido del usuario, 8-dic-2026: «menos números, más gráficas»).
+Ganadería manda en `senal.proy` los datos de partida (peso de compra y cabezas vivas por ítem, precio
+ASOGAN proyectado por mes, costos, CPN y los supuestos que el usuario guardó allá). `finProyLote(p, sup)`
+recalcula con las **mismas fórmulas lineales** que `proyeccionVentaLote()` de Ganadería (verificado con los
+datos reales: $415 y 7,4 %/año en ambas). Celdas azules → 3 cuadros → veredicto → gráfica «tu ganancia según
+el precio». Lo que se escribe aquí es **simulación en memoria (`_finSup`), no se guarda**: los supuestos reales
+viven en Ganadería. La tarjeta anterior de la señal quedó en «Ver detalle». Si un lote no trae `proy`
+(Ganadería vieja o Apps Script que lo descarte), se ve la tarjeta de antes.
 
 ## Panel (pestaña 🚀, desde v46)
 

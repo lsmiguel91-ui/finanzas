@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 8-dic-2026** (interno v52)
+Última publicación: **App actualizada 8-dic-2026** (interno v53)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -215,6 +215,21 @@ hoja, con su revisión). Lo que difiere entre ambas son cambios aún no subidos.
   abierto por falta de señal.
 - Las migraciones están en una sola función, `correrMigraciones()`.
 
+
+## ¿A dónde se va mi plata? (Dashboard, desde v53)
+
+Pedido del usuario (8-dic-2026): que la app le diga en qué gasta, con gráficas, en lugar de cosas que no usa.
+Reemplazó la **frase motivacional rotativa** y la **lista de diferidos** (`renderDiferidosTracker` ahora solo
+llama a `renderDondeVa`). Funciones `dv*`; no hay fórmulas nuevas:
+- **Mes a mes** (`dvMes`): barras apiladas ahorro (`h.aho`) · fijos (`pnEsFijo`) · cuotas de la tarjeta (ítems
+  `diferido` del estado que se paga ese mes) · consumo de la tarjeta (`getTCEstado` − cuotas) · efectivo; línea =
+  `h.ing`. Punto rojo y aviso «No alcanzó en…» si salió más de lo que entró. El mes en curso sin estado de TC solo
+  cuenta las cuotas de `db.diferidos`.
+- **Este mes gastaste más en…** (`dvGastasteMas`): último mes con estado de TC cargado contra el promedio de los
+  3 anteriores con TC; efectivo + tarjeta por categoría, sin ahorro, inversiones ni cuotas diferidas; muestra
+  las 3 que más subieron (≥ $15 y ≥ 15%) con sus 3 gastos más grandes.
+- **Calendario de cuotas**: `db.diferidos` activos, próximos meses apilados, «desde <mes> se liberan $X», y la
+  lista con 🗑️ (`eliminarDiferido`).
 
 ## Saldo real de las metas (Inversiones → metas, desde v51)
 

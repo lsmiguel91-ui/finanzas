@@ -492,17 +492,10 @@ details[open] summary::before{transform:rotate(90deg);}
     </div>
   </div>
 
-  <!-- ═══ FRASE MOTIVACIONAL ROTATIVA ═══ -->
-  <div id="frase-box" style="background:linear-gradient(135deg,rgba(212,168,67,.08),rgba(74,222,128,.05));border:1px solid rgba(212,168,67,.25);border-radius:12px;padding:14px 20px;margin-bottom:16px;display:flex;align-items:center;gap:12px;">
-    <div style="font-size:22px;flex-shrink:0;">💡</div>
-    <div style="flex:1;overflow:hidden;">
-      <div id="frase-txt" style="font-family:'DM Serif Display',serif;font-size:14px;color:var(--gold);line-height:1.5;will-change:transform;"></div>
-    </div>
-  </div>
+  <!-- ═══ ¿A DÓNDE SE VA MI PLATA? (barras por mes · gastaste más en · calendario de cuotas) ═══ -->
+  <div id="dv-card" style="margin-bottom:16px;"></div>
   <div id="alerta-temprana" style="margin-bottom:16px;"></div>
 
-  <!-- ═══ DIFERIDOS TC TRACKER ═══ -->
-  <div id="diferidos-dash" class="dif-tracker" style="display:none;"></div>
 
   <!-- Aviso: ahorros del mes aún no registrados -->
   <div id="ahorros-dash" style="display:none;margin-bottom:16px;"></div>
@@ -876,7 +869,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='v52'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='v53'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-12-08'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -5425,47 +5418,143 @@ function toast(msg,ok=true){
 }
 
 // ════════════════════════════════════════
-//  FRASES MOTIVACIONALES ROTATIVAS
+//  ¿A DÓNDE SE VA MI PLATA? (Dashboard, desde v53)
+//  Reemplaza la frase motivacional y la lista de diferidos. No calcula nada nuevo:
+//  usa db.hist (ingreso y ahorro del mes), los movimientos, los estados de la TC
+//  (getTCEstado y su detalle) y db.diferidos.
 // ════════════════════════════════════════
-const FRASES=[
-  'Los hombres y mujeres grandiosos que creen que fueron puestos en esta tierra para hacer algo maravilloso, lo hacen.',
-  'La disciplina que construyó puentes también construye fortunas.',
-  'Cada $900 ahorrado hoy es tierra productiva mañana en Santo Domingo.',
-  'Un capitán no improvisa. Cada dólar gastado tiene una misión.',
-  'La finca no es un sueño — es un proyecto con cronograma y fecha.',
-  'El interés compuesto no descansa. Tu dinero trabaja aunque tú no.',
-  'Mar 2031 está calculado. Aquí solo falta ejecutar.',
-  'Invertir es sembrar. Gastar sin control es quemar la cosecha.',
-  'La riqueza se construye en la diferencia entre lo que ganas y lo que mueves con inteligencia.',
-  'Santo Domingo te espera. Hoy decides cuándo llegas.',
-  'El mejor negocio es el que empezaste hoy, no el que planeaste ayer.',
-  'Un 1% mensual sostenido en ganado supera a la inflación. Eso no es suerte, es estrategia.',
-  'La libertad financiera no se hereda — se construye dólar a dólar con disciplina de militar.',
-  'Tu portafolio es tu estado de fuerza. Revísalo, ajústalo, no lo abandones.',
-  'Los ricos no trabajan por dinero. Hacen que el dinero trabaje por ellos.',
-  'Reducir gastos innecesarios es el único ingreso que no paga impuestos.',
-  'Cada inversión que haces hoy es una versión futura de ti que ya no necesita trabajar por obligación.',
-  'No necesitas ganar más para invertir más. Necesitas gastar con intención.',
-  'El ganado en Santo Domingo no es solo un activo — es el primer ladrillo de tu legado.',
-  'El tiempo en el mercado supera al timing del mercado. Invierte constante, invierte inteligente.',
-];
-let fraseIdx=0;
-function iniciarFrases(){
-  const el=document.getElementById('frase-txt');
-  if(!el)return;
-  el.style.transition='none';
-  el.style.opacity='1';
-  el.textContent=FRASES[fraseIdx];
-  setInterval(()=>{
-    el.style.transition='opacity 0.8s ease';
-    el.style.opacity='0';
-    setTimeout(()=>{
-      fraseIdx=(fraseIdx+1)%FRASES.length;
-      el.textContent=FRASES[fraseIdx];
-      el.style.transition='opacity 0.8s ease';
-      el.style.opacity='1';
-    },900);
-  },14000);
+const DV_COL={aho:'#1fa196',fijo:'#c97d26',cuota:'#8a6be6',tc:'#e07a6a',ef:'#a8d5b5',ing:'#f2c94c'};
+const DV_COL_CUOTAS=['#8a6be6','#c97d26','#1fa196','#e07a6a','#f2c94c','#6aaa85','#4fd1c5','#fc8181'];
+// Ítems del estado de la TC que se paga en ese mes (todas las partes del mismo corte)
+function dvTCItems(yr,mi){
+  const mn=MN[mi];
+  const regs=(db.tcPagos||[]).filter(p=>p.periodoImport?(p.periodoImport.anyo===yr&&p.periodoImport.mes===mn):(p.anyo===yr&&p.mes===mn));
+  return regs.flatMap(p=>p.detalle||[]);
+}
+function dvCuotasActivas(){
+  const n=new Date(),k=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');
+  return (db.diferidos||[]).filter(d=>(d.hasta||'')>=k);
+}
+// Un mes: a dónde fue el dinero
+function dvMes(yr,mi){
+  const h=db.hist.find(x=>x.a===yr&&x.m===MN[mi])||{ing:0,aho:0};
+  let fijo=0,ef=0;
+  (db.movimientos||[]).forEach(m=>{
+    if(m.tipo!=='egreso'||esFlujoInv(m)||CAT_AHO.includes(m.categoria))return;
+    const d=parseLocalDate(m.fecha);if(d.getFullYear()!==yr||d.getMonth()!==mi)return;
+    if(pnEsFijo(m))fijo+=m.monto;else ef+=m.monto;
+  });
+  const tcTot=getTCEstado(yr,mi);
+  let cuota=0,tc=0,tcCargada=tcTot>0;
+  if(tcCargada){
+    cuota=dvTCItems(yr,mi).filter(it=>it.diferido).reduce((s,it)=>s+(it.monto||0),0);
+    tc=Math.max(0,tcTot-cuota);
+  }else{
+    const n=new Date();
+    if(yr===n.getFullYear()&&mi===n.getMonth())cuota=dvCuotasActivas().reduce((s,d)=>s+(d.cuota||0),0);
+  }
+  const sale=(h.aho||0)+fijo+cuota+tc+ef;
+  return {yr,mi,ing:h.ing||0,aho:h.aho||0,fijo,cuota,tc,ef,sale,tcCargada};
+}
+function dvMeses(){
+  const n=new Date(),ini=new Date(INICIO_TRACKING.a,MN.indexOf(INICIO_TRACKING.m),1),out=[];
+  for(let k=7;k>=0;k--){
+    const t=new Date(n.getFullYear(),n.getMonth()-k,1);
+    if(t<ini)continue;
+    out.push(dvMes(t.getFullYear(),t.getMonth()));
+  }
+  return out;
+}
+// Gasto por categoría de un mes: efectivo (sin ahorro ni inversiones) + consumos de la TC
+// que se paga ese mes, sin las cuotas diferidas (esas ya estaban comprometidas)
+function dvGastoCat(yr,mi){
+  const c={},items={};
+  const add=(cat,monto,desc)=>{cat=cat||'Otros';c[cat]=(c[cat]||0)+monto;(items[cat]=items[cat]||[]).push({desc,monto});};
+  (db.movimientos||[]).forEach(m=>{
+    if(m.tipo!=='egreso'||esFlujoInv(m)||CAT_AHO.includes(m.categoria))return;
+    const d=parseLocalDate(m.fecha);if(d.getFullYear()!==yr||d.getMonth()!==mi)return;
+    add(m.categoria,m.monto,m.descripcion||m.categoria);
+  });
+  dvTCItems(yr,mi).forEach(it=>{if(!it.diferido)add(it.categoria,it.monto||0,'💳 '+(it.descripcion||''));});
+  return {c,items};
+}
+function dvGastasteMas(){
+  // Mes de referencia: el último con el estado de la tarjeta cargado (si no, el gasto sale incompleto)
+  const n=new Date(),ini=new Date(INICIO_TRACKING.a,MN.indexOf(INICIO_TRACKING.m),1),meses=[];
+  for(let k=0;k<14;k++){
+    const t=new Date(n.getFullYear(),n.getMonth()-k,1);if(t<ini)break;
+    if(getTCEstado(t.getFullYear(),t.getMonth())>0)meses.push({yr:t.getFullYear(),mi:t.getMonth()});
+  }
+  if(meses.length<2)return {html:'<div class="pn-nota">Hace falta más de un estado de tarjeta cargado para comparar.</div>'};
+  const ref=meses[0],prev=meses.slice(1,4);
+  const R=dvGastoCat(ref.yr,ref.mi),P=prev.map(p=>dvGastoCat(p.yr,p.mi).c);
+  const cats=new Set([...Object.keys(R.c),...P.flatMap(o=>Object.keys(o))]);
+  const lista=[...cats].map(cat=>{
+    const v=R.c[cat]||0,prom=P.reduce((s,o)=>s+(o[cat]||0),0)/P.length;
+    return {cat,v,prom,dif:v-prom};
+  }).filter(x=>x.dif>=15&&x.dif>=x.prom*0.15).sort((a,b)=>b.dif-a.dif).slice(0,3);
+  const nomRef=MN[ref.mi].toLowerCase(),nomPrev=prev.map(p=>PN_MES_C[p.mi]).reverse().join(', ');
+  if(!lista.length)return {html:`<div class="pn-nota">👍 En ${nomRef} ningún gasto subió frente a tu promedio (${nomPrev}).</div>`};
+  const max=Math.max(...lista.map(x=>Math.max(x.v,x.prom)));
+  const barra=(v,col)=>`<div style="height:8px;border-radius:4px;background:${col};width:${max>0?Math.max(2,v/max*100):0}%;"></div>`;
+  return {html:`<div class="pn-sub">${MN[ref.mi]} (último estado de tarjeta cargado) frente a tu promedio de ${nomPrev}. Efectivo + tarjeta, sin ahorro ni cuotas diferidas.</div>`+
+    lista.map(x=>{
+      const top=(R.items[x.cat]||[]).sort((a,b)=>b.monto-a.monto).slice(0,3).map(i=>esc(String(i.desc).slice(0,28))+' '+fm(i.monto)).join(' · ');
+      return `<div style="margin:10px 0 4px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><strong>${esc(x.cat)}</strong><span class="mono" style="color:var(--err);">+${fm(x.dif)}</span></div>
+        <div style="display:grid;grid-template-columns:64px 1fr 70px;gap:6px;align-items:center;font-size:10px;color:var(--tx3);margin-top:3px;">
+          <span>${nomRef}</span>${barra(x.v,DV_COL.tc)}<span class="mono" style="text-align:right;color:var(--tx2);">${fm(x.v)}</span>
+          <span>promedio</span>${barra(x.prom,'#6aaa85')}<span class="mono" style="text-align:right;">${fm(x.prom)}</span>
+        </div>
+        <div style="font-size:10px;color:var(--tx3);margin-top:3px;">Lo más grande: ${top}</div>
+      </div>`;}).join('')};
+}
+function renderDondeVa(){
+  const el=document.getElementById('dv-card');if(!el)return;
+  if(typeof Chart==='undefined'){el.innerHTML='<div class="pn-nota">Las gráficas necesitan conexión para cargar.</div>';return;}
+  const M=dvMeses(),hoyMi=new Date().getMonth();
+  const lbl=M.map(m=>PN_MES_C[m.mi]+(m.yr===new Date().getFullYear()&&m.mi===hoyMi?'*':''));
+  const falta=M.filter(m=>m.tcCargada&&m.sale>m.ing+0.5).map(m=>PN_MES_C[m.mi]+' '+pnFmt0(m.ing-m.sale));
+  const cuotas=dvCuotasActivas();
+  // Calendario de cuotas: próximos 12 meses
+  const n=new Date(),K=[...Array(12).keys()];
+  const keyK=k=>{const t=new Date(n.getFullYear(),n.getMonth()+k,1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');};
+  const totK=K.map(k=>cuotas.filter(d=>d.hasta>=keyK(k)).reduce((s,d)=>s+(d.cuota||0),0));
+  let ultK=0;totK.forEach((v,k)=>{if(v>0.005)ultK=k;});
+  const KC=K.slice(0,Math.max(ultK+2,4));
+  const libera=[];KC.forEach(k=>{if(k>0&&totK[k-1]-totK[k]>0.5)libera.push(`desde <strong>${pnMesLargo(k)}</strong> se liberan <strong>${fm(totK[k-1]-totK[k])}</strong>`);});
+  el.innerHTML=`
+    <div class="stl" style="margin-bottom:10px;">📊 ¿A dónde se va mi plata?</div>
+    <div class="card pn-card" style="--ca:${DV_COL.ing};">
+      <div class="pn-tit">Mes a mes: lo que entra y a dónde va</div>
+      <div class="pn-sub">Cada barra es todo lo que salió ese mes; la línea amarilla es lo que entró. Si la barra pasa la línea, ese mes no alcanzó.</div>
+      <div class="pn-graf"><canvas id="dv-c1"></canvas></div>
+      <div class="pn-nota">${falta.length?'⚠️ No alcanzó en: <strong>'+falta.join(' · ')+'</strong>':'✅ En los meses con la tarjeta cargada siempre alcanzó.'}${M.length&&!M[M.length-1].tcCargada?'<br><span style="font-size:10px;color:var(--tx3);">* Mes en curso: falta el estado de la tarjeta; solo se cuentan las cuotas que ya debes.</span>':''}</div>
+    </div>
+    <div class="card pn-card" style="--ca:${DV_COL.tc};">
+      <div class="pn-tit">🔎 Este mes gastaste más en…</div>
+      <div id="dv-mas"></div>
+    </div>
+    <div class="card pn-card" style="--ca:${DV_COL.cuota};">
+      <div class="pn-tit">📦 Calendario de cuotas de la tarjeta</div>
+      ${cuotas.length?`<div class="pn-sub">Lo que ya debes por compras diferidas, mes a mes. Hoy: <strong>${fm(totK[0])}/mes</strong>.</div>
+      <div class="pn-graf" style="height:200px;"><canvas id="dv-c2"></canvas></div>
+      <div class="pn-nota">${libera.length?libera.join(' · '):''}</div>
+      <div style="margin-top:8px;font-size:11px;">${cuotas.map((d,i)=>{const rest=Math.max(0,(d.totalCuotas||0)-(d.cuotaActual||0));return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--bd);">
+        <span><span class="pn-dot" style="background:${DV_COL_CUOTAS[i%DV_COL_CUOTAS.length]}"></span>${esc(d.desc)}</span>
+        <span style="display:flex;align-items:center;gap:8px;color:var(--tx3);"><span class="mono" style="color:var(--tx2);">${fm(d.cuota)}</span>hasta ${esc(d.hasta)}${rest?' · '+rest+(rest===1?' cuota':' cuotas'):''}<button class="btn btn-d btn-sm" title="Eliminar diferido" onclick="eliminarDiferido(${jsArg(d.id)})">🗑️</button></span></div>`;}).join('')}</div>`
+      :'<div class="pn-nota">✅ No tienes cuotas diferidas activas.</div>'}
+    </div>`;
+  document.getElementById('dv-mas').innerHTML=dvGastasteMas().html;
+  const ds=(label,key,col)=>({type:'bar',label,data:M.map(m=>Math.round(m[key]*100)/100),backgroundColor:col,stack:'s',borderRadius:2});
+  pnChart('dv-c1',{type:'bar',data:{labels:lbl,datasets:[
+    {type:'line',label:'Entró',data:M.map(m=>Math.round(m.ing*100)/100),borderColor:DV_COL.ing,backgroundColor:DV_COL.ing,borderWidth:2,tension:.25,stack:'ingreso',
+      pointRadius:4,pointBackgroundColor:M.map(m=>m.tcCargada&&m.sale>m.ing+0.5?'#fc8181':DV_COL.ing),order:0},
+    ds('Ahorro','aho',DV_COL.aho),ds('Fijos','fijo',DV_COL.fijo),ds('Cuotas tarjeta','cuota',DV_COL.cuota),ds('Consumo tarjeta','tc',DV_COL.tc),ds('Efectivo','ef',DV_COL.ef)
+  ]},options:pnOpts({scales:{x:{stacked:true,grid:{display:false},ticks:{color:PN_COL.tick,font:{size:10}}},y:{stacked:true,grid:{color:PN_COL.grid},border:{display:false},ticks:{color:PN_COL.tick,font:{size:9},callback:v=>pnFmt0(v)}}}})});
+  if(cuotas.length)pnChart('dv-c2',{type:'bar',data:{labels:KC.map(k=>pnMesLbl(k)),datasets:cuotas.map((d,i)=>({label:d.desc,data:KC.map(k=>d.hasta>=keyK(k)?d.cuota:0),backgroundColor:DV_COL_CUOTAS[i%DV_COL_CUOTAS.length],stack:'c',borderRadius:2}))},
+    options:pnOpts({plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw?' '+c.dataset.label+': '+fm(c.raw):null,footer:it=>'Total: '+fm(it.reduce((s,x)=>s+(x.raw||0),0))}}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{color:PN_COL.tick,font:{size:9}}},y:{stacked:true,grid:{color:PN_COL.grid},border:{display:false},ticks:{color:PN_COL.tick,font:{size:9},callback:v=>pnFmt0(v)}}}})});
 }
 
 // ════════════════════════════════════════
@@ -5739,55 +5828,8 @@ function renderSimuladorHTML(cG,cP,cMHoy,cMFin){
 // ════════════════════════════════════════
 //  DIFERIDOS TRACKER
 // ════════════════════════════════════════
-function renderDiferidosTracker(){
-  const el=document.getElementById('diferidos-dash');
-  if(!el)return;
-  if(!db.diferidos)db.diferidos=[
-    {id:1,desc:'PMZ MIRGOR (Tablet)',cuota:73.43,hasta:'2027-06',totalCuotas:12,cuotaActual:0},
-    {id:2,desc:'SONY STORE (Auriculares)',cuota:58.58,hasta:'2027-07',totalCuotas:6,cuotaActual:0},
-  ];
-  const now=new Date();
-  const nowKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-  const activos=db.diferidos.filter(d=>d.hasta>=nowKey);
-  if(!activos.length){el.style.display='none';return;}
-  el.style.display='block';
-  const totalMes=activos.reduce((s,d)=>s+d.cuota,0);
-  function cuotasRestantes(d){
-    if(d.totalCuotas!=null&&d.cuotaActual!=null) return d.totalCuotas-d.cuotaActual;
-    const now2=new Date();
-    const[y,m]=d.hasta.split('-').map(Number);
-    return Math.max(0,(y-now2.getFullYear())*12+(m-(now2.getMonth()+1))+1);
-  }
-  el.innerHTML=`
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#9f7aea;">📦 DIFERIDOS TC ACTIVOS</div>
-      <div style="font-family:'DM Mono',monospace;font-size:14px;color:#9f7aea;"><strong>${fm(totalMes)}/mes</strong> comprometido</div>
-    </div>
-    ${activos.map(d=>{
-      const pagadas=d.cuotaActual||0;
-      const total=d.totalCuotas||1;
-      const restantes=Math.max(0,total-pagadas);
-      const totalRest=d.cuota*restantes;
-      const pct=Math.round((pagadas/total)*100);
-      return `<div class="dif-row" style="margin-bottom:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <span style="color:var(--tx2);font-weight:500;">${esc(d.desc)}</span>
-          <span style="display:flex;align-items:center;gap:8px;"><span style="font-family:'DM Mono',monospace;color:var(--warn);font-size:12px;">${fm(d.cuota)}/mes</span><button class="btn btn-d btn-sm" title="Eliminar diferido" onclick="eliminarDiferido(${jsArg(d.id)})">🗑️</button></span>
-        </div>
-        <div style="background:rgba(255,255,255,.06);border-radius:4px;height:7px;overflow:hidden;margin-bottom:5px;">
-          <div style="background:#9f7aea;width:${pct}%;height:100%;border-radius:4px;"></div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--tx3);">
-          <span>✅ ${pagadas}/${total} pagadas · ${pct}%</span>
-          <span>${restantes} restantes · vence ${d.hasta}</span>
-          <span style="color:var(--warn);">rest. ${fm(totalRest)}</span>
-        </div>
-      </div>`;
-    }).join('')}
-    <div style="margin-top:8px;padding:8px 10px;background:rgba(159,122,234,.08);border-radius:7px;font-size:11px;color:var(--tx3);">
-      💳 Total por pagar: <strong style="color:#9f7aea;">${fm(activos.reduce((s,d)=>s+d.cuota*Math.max(0,(d.totalCuotas||0)-(d.cuotaActual||0)),0))}</strong>
-    </div>`;
-}
+// La lista de diferidos ahora es el «Calendario de cuotas» de ¿A dónde se va mi plata?
+function renderDiferidosTracker(){renderDondeVa();}
 
 function eliminarDiferido(id){
   if(!db.diferidos)return;
@@ -6203,7 +6245,6 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   document.getElementById('rFecha').value=today();
   onCatChange(); // Alimentación viene elegida: mostrar ya la casilla de factura
   document.getElementById('mainModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
-  iniciarFrases();
 
   // Cargar primero local para mostrar datos rápido, luego Drive
   cargarLocal();

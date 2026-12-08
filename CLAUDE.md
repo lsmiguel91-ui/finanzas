@@ -33,6 +33,15 @@ no tiene autenticación. La app la pide una vez por dispositivo y la guarda en
 
 ---
 
+## Cómo trabajar con el usuario: no solo ejecutar (pedido del usuario, 8-dic-2026)
+
+Vale para TODO lo suyo (Finanzas, Ganadería, su tablero personal y su trabajo en la Dirección de
+Infraestructura). Su idea es el punto de partida, no el techo: analizarla y **siempre proponer cómo
+mejorarla** («me gusta tu idea; ¿qué tal si además…?», «¿lo prefieres así o así?») y traer propuestas
+propias sin esperar a que las pida. Prefiere lo **sencillo y visual** (gráficas en vez de muros de
+números, pocas celdas azules editables que recalculan al instante) y nombres que se entiendan solos
+(p. ej. «se repite / una vez» en vez de «rutina / puntual»).
+
 ## Reglas de trabajo (no negociables)
 
 1. **El repositorio es la única copia viva y su historial de git es el respaldo.**

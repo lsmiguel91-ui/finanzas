@@ -235,7 +235,7 @@ cuando revise el banco; los retiros y aportes se siguen registrando igual.
 (mismo sitio lsmiguel91-ui.github.io = mismo localStorage) y muestra por animal: pide, vale aprox., no menos de y
 cuándo venderlo; los reproductores (`noVenta`) van en una línea aparte. **No pasa por el Apps Script** (no se puede
 editar desde la nube) y **no recalcula nada**: los números son los del panel 📊 de Ganadería. Solo aparece en el
-navegador donde se abrió Ganadería; si el cálculo tiene más de 7 días, avisa. No suma al patrimonio.
+navegador donde se abrió Ganadería; si el cálculo tiene más de 7 días, avisa. **No suma al patrimonio: decisión del usuario (8-dic-2026), no volver a proponerlo.** Pendiente de verificar en la próxima sincronización: si la tarjeta del lote en Finanzas muestra la pantalla «📝 Supuestos» (v50), el Apps Script deja pasar `senal.proy`; si sigue la tarjeta vieja, el script la descarta y habría que pedirle al usuario un cambio en `syncGanaderia`.
 
 ## Supuestos de venta del lote (Inversiones → ganado, desde v50)
 

@@ -366,17 +366,29 @@ completo actualizado (el conector de Drive no reescribe archivos).
 
 ---
 
-## Dónde se trabaja (desde 18-nov-2026: en la nube)
+## Dónde se trabaja (corregido 12-dic-2026: principal en la PC, la nube es respaldo)
 
-Esta app se maneja desde una sesión de Claude Code en la nube (claude.ai/code o la
-app Claude del celular), para poder trabajar con la PC apagada.
-- **Al empezar:** `git pull` de `main` y leer el archivo privado de Drive. Si el
-  conector de Google Drive no está disponible, decirlo al inicio en vez de suponer
-  datos.
-- **Una sola sesión a la vez.** No trabajar Finanzas en la PC y en la nube al mismo
-  tiempo.
-- **Al terminar:** todo cambio verificado queda subido a `main` (sin tags); nunca
-  dejar trabajo solo en la VM, porque se borra.
+- **Principal = la PC del usuario, dentro de OFICINA PERSONAL.** OFICINA PERSONAL es el mismo esquema
+  que DIRINF DIRECTOR (su oficina de trabajo de la Dirección de Infraestructura), pero para sus temas
+  personales: Ganadería, Finanzas y el tablero personal. Las sesiones de Finanzas se abren en la PC,
+  sobre la carpeta `OneDrive\Oficina personal` (su CLAUDE.md, `.claude\agents\` con los agentes
+  finanzas, ganaderia, sistemas, etc.). El director equivalente está en `C:\DIRINF`. En el app de
+  escritorio, el grupo «OFICINA PERSONAL» debe tener sesiones SIN ☁️.
+- **Código en la PC (decisión 12-dic-2026):** clon de este repo en `C:\PERSONAL\apps\finanzas` (y el de
+  Ganadería en `C:\PERSONAL\apps\Ganaderia`), **fuera de OneDrive** (la sincronización corrompe `.git`).
+  Los agentes finanzas y sistemas de Oficina personal editan ahí.
+- **GitHub se queda**: es lo que publica la app en GitHub Pages para el celular y el punto de encuentro
+  entre la PC y la nube. Los **datos** no van en git: viven en la hoja y en Drive; lo privado, en el
+  archivo privado de Drive, en `CLAUDE.local.md` (ignorado por git) y en `Oficina personal\privado`.
+  Nada de eso se copia al clon ni se sube (repo público).
+- **La nube (claude.ai/code, app del celular) es solo respaldo** para cuando la PC esté apagada. Una
+  sesión en la nube debe avisar al empezar que es la de respaldo y no la principal, y todo lo que haga
+  queda en `main` para que la PC lo traiga con `git pull` al volver.
+- **Una sola sesión a la vez.** No trabajar Finanzas en la PC y en la nube al mismo tiempo.
+- **Al empezar:** `git pull` de `main` y leer el archivo privado de Drive. Si el conector de Google
+  Drive no está disponible, decirlo al inicio en vez de suponer datos.
+- **Al terminar:** todo cambio verificado queda subido a `main` (sin tags); nunca dejar trabajo solo
+  en la VM, porque se borra.
 - **Pruebas:** Playwright/Chromium en la VM (instalar con pip o npm si falta), con
   el patrón de *Cómo probar*.
 - **Publicar solo con aprobación del usuario.** Hallazgos y propuestas en tabla

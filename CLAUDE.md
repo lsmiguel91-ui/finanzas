@@ -51,7 +51,7 @@ números, pocas celdas azules editables que recalculan al instante) y nombres qu
    error aparece tarde.
 2. **En cada publicación suben juntos, en el mismo commit: `APP_VERSION`
    (index.html), `VERSION` (sw.js) y `APP_FECHA` (index.html, fecha del día).**
-   El número es solo interno (caché y control entre equipos); el usuario ve
+   Sin números de versión (decisión del usuario, 12-dic-2026): desde la próxima publicación `APP_VERSION` y `VERSION` valen la fecha ISO de publicación (`2026-12-12`, con letra `b`, `c`… si hay otra el mismo día). Nunca decirle «vN» al usuario ni ponerlo en commits. El usuario ve
    «App actualizada DD-mmm-AAAA», que sale de `APP_FECHA`. Si no suben juntos, el
    dispositivo se queda en la versión vieja creyendo que está actualizado.
    **Al publicar, decirle al usuario solo: «verifica que diga App actualizada

@@ -849,7 +849,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='2026-12-14e'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='2026-12-14f'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-12-14'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -1059,6 +1059,22 @@ function correrMigraciones(){
   migrarReinversionAgo26V49();
   migrarSobranteFondoGanado();
   crearMetaCPN2027();
+  ajustarMetasBG2027();
+}
+// Pedido del usuario (14-dic-2026): 1) meta del Banco Guayaquil para 2027, $500/mes, 12 meses,
+// 4,85 % anual; 2) el Fondo emergencia sigue con $100/mes hasta llegar a $5.000: con el saldo del
+// banco de dic-2026 eso son 50 meses desde su inicio (fin jul-2030). Id fijo para no duplicar.
+function ajustarMetasBG2027(){
+  if(db._migMetasBG2027)return;
+  db.inv=db.inv||{};db.inv.metas=db.inv.metas||[];
+  const ID=1797300000002;
+  const ya=db.inv.metas.some(m=>m.id===ID||(m.desc==='Banco Guayaquil'&&String(m.fi||'')>='2027-01'&&!/emergencia/i.test(m.nombre||'')));
+  if(!ya)db.inv.metas.push({id:ID,nombre:'Intocable 2027',desc:'Banco Guayaquil',tasaA:4.85,plazo:12,fi:'2027-01-01',aporte:500,
+    tramosAporte:[{desde:'2027-01-01',monto:500}],retiros:[],aportesExtra:[],recargo:0});
+  const fe=db.inv.metas.find(m=>/emergencia/i.test((m.nombre||'')+' '+(m.desc||'')));
+  if(fe&&(fe.plazo||0)<50)fe.plazo=50;
+  db._migMetasBG2027=true;
+  save();
 }
 // Pedido del usuario (14-dic-2026): renovó el débito mensual de $900 en la CPN para 2027.
 // Claude no escribe en la hoja, así que la meta se crea aquí una sola vez. Id fijo: si dos

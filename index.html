@@ -849,7 +849,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='2026-12-14'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='2026-12-14b'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-12-14'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -903,7 +903,8 @@ function setSyncStatus(estado, msg){
 //   · F9: un guardado que falla queda pendiente (sobrevive a cerrar la app) y se
 //     reintenta solo; la siguiente lectura ya no se lo lleva.
 // ════════════════════════════════════════
-function verNum(v){const n=parseInt(String(v||'').replace(/\D/g,''),10);return isNaN(n)?0:n;}
+// Versiones por fecha («2026-12-14», «2026-12-14b»…): la letra del mismo día también cuenta.
+function verNum(v){const t=String(v||''),n=parseInt(t.replace(/\D/g,''),10),l=(t.match(/[a-z]$/i)&&!/^v/i.test(t))?t.slice(-1).toLowerCase().charCodeAt(0)-96:0;return isNaN(n)?0:n*100+l;}
 let _ultLectura=0;
 const SK_BASE='finanzas_base_v1';
 let _lecturaOk=false;      // hubo una lectura correcta de la hoja en esta sesión
@@ -1056,6 +1057,25 @@ function correrMigraciones(){
   migrarRetornosFlujoV43();
   migrarGllReinversionV48();
   migrarReinversionAgo26V49();
+  migrarSobranteFondoGanado();
+}
+// Reparación (14-dic-2026): bajar el capital del Fondo Ganado en formación no devolvía la
+// diferencia al efectivo. Si los aportes del fondo suman más que su capital, el sobrante
+// vuelve al cash con un ingreso «Retorno Inversión» (flujoInv) y queda anotado en los aportes.
+function migrarSobranteFondoGanado(){
+  if(db._migSobranteFondo)return;
+  let n=0;
+  (db.inv&&db.inv.ganado||[]).filter(g=>g.enFormacion).forEach(f=>{
+    const ap=f.aportes||[];if(!ap.length)return;
+    const tot=ap.reduce((t,a)=>t+(a.monto||0),0), sob=Math.round((tot-(f.cap||0))*100)/100;
+    if(sob<=0.004)return;
+    const fecha=ap.map(a=>a.fecha||'').sort().pop()||today();
+    crearMovFlujo('ingreso',fecha,sob,'← Fondo Ganado: sobrante a efectivo');
+    ap.push({fecha,monto:-sob,origen:'devuelto a efectivo'});n++;
+  });
+  db._migSobranteFondo=true;
+  if(n)console.log('[Migración] sobrante del Fondo Ganado devuelto al efectivo');
+  save();
 }
 // Tras combinar dentro de un guardado. Con tope: si un equipo con código viejo pisara
 // la hoja una y otra vez, migrar y volver a guardar sin fin martillaría el script.
@@ -4355,6 +4375,11 @@ function saveModal(){
       else{obj.fi='';obj.plazo=0;}
       const dif=obj.cap-(invPrev.cap||0);
       if(dif>0.004)postSave=()=>{if(confirmarSalidaEfectivo(dif,today(),'Fondo Ganado'))(obj.aportes=obj.aportes||[]).push({fecha:today(),monto:dif,origen:'efectivo'});};
+      // Bajar el capital del fondo: lo que sobra vuelve al efectivo (antes se perdía del cash).
+      else if(dif<-0.004)postSave=()=>{const v=Math.round(-dif*100)/100;
+        if(confirm(`¿Los ${fm(v)} que ya no van al Fondo Ganado vuelven a tu efectivo?\n\nAceptar → se registra como "Retorno Inversión" 🔁 y sube tu cash.\nCancelar → no se registra (p. ej. solo corregías un error de digitación).`)){
+          crearMovFlujo('ingreso',today(),v,'← Fondo Ganado: sobrante a efectivo');
+          (obj.aportes=obj.aportes||[]).push({fecha:today(),monto:-v,origen:'devuelto a efectivo'});}};
     }else if(mMode==='add'){
       postSave=()=>confirmarSalidaEfectivo(obj.cap,obj.fi||today(),'Lote ganado '+(obj.desc||''));
     }

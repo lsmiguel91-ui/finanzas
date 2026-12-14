@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14)
+Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14b)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -251,6 +251,14 @@ programado antes de que termine. Antes del fin, el modal se titula «Cierre anti
 saldo de hoy (`pnSaldoMeta`) y la fecha de hoy; el usuario escribe lo acreditado. Al confirmar, igual
 que un cierre normal: ingreso «Retorno Inversión» y destinos con `flujoInv`, y la meta se elimina
 (deja de pedir aportes). La renovación del débito se registra como meta nueva.
+
+## Fondo Ganado en formación: bajar el capital (desde 14-dic-2026)
+
+Bajar el capital del fondo en ✏️ pregunta si el sobrante vuelve al efectivo: ingreso «Retorno Inversión»
+(`flujoInv`) y un aporte negativo «devuelto a efectivo» en `aportes`. Antes la diferencia se perdía del cash.
+`migrarSobranteFondoGanado()` (bandera `_migSobranteFondo`) reparó el caso ya guardado. «Inversión
+ejecutada» activa el lote con el capital del campo, no con la suma de los aportes. `verNum` cuenta la letra
+de las versiones del mismo día (`2026-12-14b` > `2026-12-14`).
 
 ## Animales propios de El Quinche (Inversiones → ganado, desde v53)
 

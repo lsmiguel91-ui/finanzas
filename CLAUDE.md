@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14f)
+Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14g)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -265,6 +265,10 @@ del fondo lo dice. Activar en Finanzas queda como opción secundaria y, como tod
 `crearMetaCPN2027()` (bandera `_migMetaCPN2027`, id fijo) creó la meta del débito CPN renovado para 2027.
 `ajustarMetasBG2027()` (bandera `_migMetasBG2027`) creó «Intocable 2027» (BG, $500/mes, 12 m, 4,85 %) y llevó el
 Fondo emergencia a 50 meses: sigue con $100/mes hasta llegar a ~$5.000 (jul-2030).
+**Recargo de la entidad aparte (desde 14-dic-2026):** «✓ Registrar ahorros» parte el débito en ahorro (tramo) +
+recargo como gasto «Imprevistos» con `recargoCat` (la categoría de ahorro que cubre, para que el aviso de
+pendientes lo cuente). `separarRecargoCPN()` (bandera `_migRecargoAparte`) partió los «Ahorros CPN» ya
+registrados terminados en $…06. Cash y total de egresos idénticos; el ahorro baja $6 por mes.
 `getMesesHastaHoy` devuelve 0 para una meta que empieza en un mes futuro (antes el mínimo de 1 le daba saldo de hoy).
 
 ## Animales propios de El Quinche (Inversiones → ganado, desde v53)

@@ -226,6 +226,8 @@ details[open] summary::before{transform:rotate(90deg);}
 
 <!-- ═══════════════ DASHBOARD ═══════════════ -->
 <div id="tab-dashboard" class="tp act">
+  <!-- Aviso «Registros del mes»: ahorros + ingresos y gastos fijos (arriba, para verlo al abrir) -->
+  <div id="ahorros-dash" style="display:none;margin-bottom:14px;"></div>
   <!-- ═══ REGISTRO RÁPIDO (colapsable) ═══ -->
   <details id="det-registro" style="margin-bottom:14px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;overflow:hidden;">
     <summary style="cursor:pointer;padding:14px 18px;font-weight:700;font-size:13px;color:#4fd1c5;list-style:none;display:flex;align-items:center;justify-content:space-between;">
@@ -477,8 +479,6 @@ details[open] summary::before{transform:rotate(90deg);}
   <div id="alerta-temprana" style="margin-bottom:16px;"></div>
 
 
-  <!-- Aviso: ahorros del mes aún no registrados -->
-  <div id="ahorros-dash" style="display:none;margin-bottom:16px;"></div>
 
   <!-- Selector mes -->
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
@@ -849,7 +849,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='2026-12-14g'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='2026-12-14h'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-12-14'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -1061,6 +1061,19 @@ function correrMigraciones(){
   crearMetaCPN2027();
   ajustarMetasBG2027();
   separarRecargoCPN();
+  sembrarFijos();
+}
+// Lista inicial de fijos (14-dic-2026), tomada de lo que el usuario registra cada día 1.
+function sembrarFijos(){
+  if(db._migFijos)return;
+  if(!Array.isArray(db.fijos))db.fijos=[
+    {id:'fj_salario',tipo:'ingreso',categoria:'Salario',descripcion:'',monto:2112.75,desde:'2027-01'},
+    {id:'fj_decimos',tipo:'ingreso',categoria:'Décimos',descripcion:'',monto:210.92,desde:'2027-01'},
+    {id:'fj_freserva',tipo:'ingreso',categoria:'Fondo de Reserva',descripcion:'',monto:40.17,desde:'2027-01'},
+    {id:'fj_vivienda',tipo:'egreso',categoria:'Vivienda',descripcion:'Mami',monto:100,factura:false,desde:'2027-01'},
+    {id:'fj_saludmami',tipo:'egreso',categoria:'Salud',descripcion:'Mami',monto:23.5,factura:false,desde:'2027-01'}];
+  db._migFijos=true;
+  save();
 }
 // Pedido del usuario (14-dic-2026): los $6 de recargo de la CPN no son ahorro. Los débitos ya
 // registrados («Ahorros CPN» de $406, $606, $906…) se parten en ahorro + recargo de $6 como gasto
@@ -2541,46 +2554,100 @@ function renderDeducibles(){
   </div>`;
 }
 
+// ════════════════════════════════════════
+//  AVISO DE REGISTROS DEL MES (desde 14-dic-2026)
+//  Ahorros de las metas + ingresos y gastos fijos (db.fijos). Desde el día AVISO_DIA del mes
+//  propone también los del mes siguiente, con fecha 1 de ese mes, que es como el usuario
+//  registra todo cuando cobra. Nada se crea solo: el usuario revisa montos y confirma.
+// ════════════════════════════════════════
+const AVISO_DIA=26;
+function fijosPendientesMes(yr,mi){
+  const desc=new Set(db.fijosDescartados||[]);
+  const usados=new Set();
+  const out=[];
+  (db.fijos||[]).forEach(f=>{
+    if(!(f.monto>0)||desc.has(yr+'-'+mi+':'+f.id))return;
+    // Un fijo rige desde el mes en que se agregó a la lista: no se reclaman meses anteriores.
+    if(f.desde&&yr+'-'+String(mi+1).padStart(2,'0')<f.desde)return;
+    // Cubierto si ya hay un registro de ese fijo, o uno de la misma categoría en los primeros
+    // 5 días del mes (así registra a mano: el día 1). Cada registro cubre un solo fijo.
+    const m=(db.movimientos||[]).find(m=>{
+      if(usados.has(m.id)||m.tipo!==f.tipo)return false;
+      const dt=parseLocalDate(m.fecha);
+      if(dt.getFullYear()!==yr||dt.getMonth()!==mi)return false;
+      return String(m.fijoId)===String(f.id)||(m.fijoId==null&&m.categoria===f.categoria&&dt.getDate()<=5);
+    });
+    if(m){usados.add(m.id);return;}
+    out.push({kind:'fijo',id:f.id,yr,mi,tipo:f.tipo,cat:f.categoria,desc:f.descripcion||'',monto:f.monto,
+      nombre:f.categoria+(f.descripcion?' · '+f.descripcion:''),sinFactura:!f.factura});
+  });
+  return out;
+}
+function avisoRegistros(){
+  const now=new Date(),yr=now.getFullYear(),mi=now.getMonth();
+  const lineas=[];
+  ahorrosPendientesHasta(yr,mi).forEach(x=>lineas.push({...x,kind:'aho',tipo:'egreso'}));
+  lineas.push(...fijosPendientesMes(yr,mi));
+  if(now.getDate()>=AVISO_DIA){
+    const ny=mi===11?yr+1:yr,nm=(mi+1)%12;
+    ahorrosPendientesMes(ny,nm).forEach(x=>lineas.push({...x,kind:'aho',tipo:'egreso'}));
+    lineas.push(...fijosPendientesMes(ny,nm));
+  }
+  // Ingresos primero, luego ahorros y gastos; por mes.
+  const ord={ingreso:0,aho:1,egreso:2};
+  return lineas.sort((p,q)=>(p.yr*12+p.mi)-(q.yr*12+q.mi)||ord[p.kind==='aho'?'aho':p.tipo]-ord[q.kind==='aho'?'aho':q.tipo]);
+}
+let _avisoLineas=[];
 function renderAhorrosPend(){
   const el=document.getElementById('ahorros-dash');
   if(!el)return;
   const now=new Date();
   const yr=now.getFullYear(), mi=now.getMonth();
-  // Solo el mes en curso: en meses cerrados el histórico es lo que realmente pasó.
   const selY=parseInt(document.getElementById('dYear')?.value||yr);
   const selM=parseInt(document.getElementById('dMonth')?.value||mi);
-  const pend=(selY===yr&&selM===mi)?ahorrosPendientesHasta(yr,mi):[];
+  const pend=(selY===yr&&selM===mi)?avisoRegistros():[];
+  _avisoLineas=pend;
   if(!pend.length){el.style.display='none';el.innerHTML='';return;}
-  const tot=pend.reduce((t,x)=>t+x.monto,0);
+  const sig=pend.some(x=>x.yr*12+x.mi>yr*12+mi);
+  const fmtLinea=(x,i)=>{
+    const color=x.tipo==='ingreso'?'var(--ok)':x.kind==='aho'?'#9f7aea':'var(--tx2)';
+    const ico=x.tipo==='ingreso'?'🟢':x.kind==='aho'?'💰':'🔴';
+    const quitar=x.kind==='aho'?`descartarAhorroPend(${x.yr},${x.mi},${jsArg(x.id)})`:`descartarFijoPend(${x.yr},${x.mi},${jsArg(x.id)})`;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;flex-wrap:wrap;">
+      <span style="font-size:12px;flex:1;min-width:150px;">${ico} <span style="font-size:10px;color:var(--tx3);">${MN[x.mi].slice(0,3)} ${x.yr} · </span>${esc(x.nombre)}${x.rec>0?` <span style="font-size:10px;color:var(--tx3);">(${fm(x.base)} + ${fm(x.rec)} recargo)</span>`:''}</span>
+      <input id="aho-m-${i}" type="number" inputmode="decimal" step="0.01" value="${x.monto.toFixed(2)}" style="width:110px;background:var(--sf2);border:1px solid var(--bd);border-radius:7px;padding:6px 8px;color:${color};font-family:'DM Mono',monospace;text-align:right;"/>
+      <button class="btn btn-g btn-sm" title="${x.kind==='aho'?'No se debitó':'Este mes no va'}: quitarlo del aviso" onclick="${quitar}">✕</button>
+    </div>`;};
+  const ing=pend.filter(x=>x.tipo==='ingreso').reduce((t,x)=>t+x.monto,0);
+  const egr=pend.filter(x=>x.tipo!=='ingreso').reduce((t,x)=>t+x.monto,0);
   el.style.display='block';
   el.innerHTML=`<div style="padding:14px 16px;background:rgba(159,122,234,.08);border:1px solid rgba(159,122,234,.35);border-radius:11px;">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
-      <span style="font-size:18px;">💰</span>
-      <strong style="font-size:14px;">Ahorros sin registrar</strong>
+      <span style="font-size:18px;">📋</span>
+      <strong style="font-size:14px;">Registros del mes${sig?' · se acerca fin de mes':''}</strong>
+      <button class="btn btn-g btn-sm" style="margin-left:auto;" onclick="openFijosModal()">⚙️ Fijos</button>
     </div>
-    <div style="font-size:11px;color:var(--tx3);margin-bottom:10px;">Ya están descontados de tu cash porque el débito es automático. Revisa los montos y confirma para que queden en el historial.</div>
-    ${pend.map((x,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;flex-wrap:wrap;">
-      <span style="font-size:12px;flex:1;min-width:150px;"><span style="font-size:10px;color:var(--tx3);">${MN[x.mi].slice(0,3)} ${x.yr} · </span>${esc(x.nombre)}${x.rec>0?` <span style="font-size:10px;color:var(--tx3);">(${fm(x.base)} + ${fm(x.rec)} de la entidad)</span>`:''}</span>
-      <input id="aho-m-${i}" type="number" inputmode="decimal" step="0.01" value="${x.monto.toFixed(2)}" style="width:110px;background:var(--sf2);border:1px solid var(--bd);border-radius:7px;padding:6px 8px;color:var(--tx);font-family:'DM Mono',monospace;font-size:13px;text-align:right;"/>
-      <button class="btn btn-g btn-sm" title="No se debitó: quitarlo del aviso y del efectivo" onclick="descartarAhorroPend(${x.yr},${x.mi},${jsArg(x.id)})">✕</button>
-    </div>`).join('')}
+    <div style="font-size:11px;color:var(--tx3);margin-bottom:10px;">Revisa los montos y registra todo con un toque${sig?'. Lo del mes siguiente va con fecha día 1':''}. Los ahorros ya están descontados de tu efectivo (débito automático).</div>
+    ${pend.map(fmtLinea).join('')}
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap;">
-      <span style="font-family:'DM Mono',monospace;font-size:13px;color:#9f7aea;"><strong>${fm(tot)}</strong> en total</span>
-      <button class="btn btn-p btn-sm" onclick="registrarAhorrosMes()">✓ Registrar ahorros</button>
+      <span style="font-family:'DM Mono',monospace;font-size:12px;">${ing>0?`<span style="color:var(--ok)">+${fm(ing)}</span> · `:''}<span style="color:#9f7aea">−${fm(egr)}</span></span>
+      <button class="btn btn-p btn-sm" onclick="registrarAhorrosMes()">✓ Registrar todo</button>
     </div>
   </div>`;
 }
-
 function descartarAhorroPend(yr,mi,id){
   if(!confirm('¿Ese ahorro NO se debitó? Se quita del aviso y deja de descontarse del efectivo.'))return;
   (db.ahorrosDescartados=db.ahorrosDescartados||[]).push(yr+'-'+mi+':'+id);
   save();refreshDash();
 }
+function descartarFijoPend(yr,mi,id){
+  if(!confirm('¿Este mes no va? Se quita del aviso solo para ese mes.'))return;
+  (db.fijosDescartados=db.fijosDescartados||[]).push(yr+'-'+mi+':'+id);
+  save();refreshDash();
+}
 function registrarAhorrosMes(){
-  const now=new Date();
-  const yr=now.getFullYear(), mi=now.getMonth();
-  const pend=ahorrosPendientesHasta(yr,mi);
-  if(!pend.length){toast('Los ahorros ya están registrados');renderAhorrosPend();return;}
+  const pend=_avisoLineas.length?_avisoLineas:avisoRegistros();
+  if(!pend.length){toast('Todo está registrado');renderAhorrosPend();return;}
   const fechaDe=x=>x.yr+'-'+String(x.mi+1).padStart(2,'0')+'-01';
   const lineas=[];
   pend.forEach((x,i)=>{
@@ -2589,23 +2656,68 @@ function registrarAhorrosMes(){
     if(monto>0.004)lineas.push({...x,monto});
   });
   if(!lineas.length){toast('⚠️ No hay montos que registrar');return;}
-  const tot=lineas.reduce((t,x)=>t+x.monto,0);
-  if(!confirm(`¿Registrar ${lineas.length} ${lineas.length===1?'ahorro':'ahorros'} por ${fm(tot)} en total?\n\n`
-    +lineas.map(x=>'· '+fechaDe(x)+' '+x.nombre+' — '+fm(x.monto)).join('\n')))return;
+  if(!confirm(`¿Registrar ${lineas.length} ${lineas.length===1?'movimiento':'movimientos'}?\n\n`
+    +lineas.map(x=>'· '+fechaDe(x)+' '+(x.tipo==='ingreso'?'+':'−')+fm(x.monto)+' '+x.nombre).join('\n')))return;
+  let n=0;
+  const nid=()=>Date.now()+Math.floor(Math.random()*100000)+(n++);
   lineas.forEach(x=>{
-    // El recargo (p. ej. los $6 de la CPN) sale del efectivo pero no es ahorro: va como gasto aparte.
-    const rec=(x.rec>0&&x.monto>x.rec+0.004)?x.rec:0;
-    db.movimientos.unshift({id:Date.now()+Math.floor(Math.random()*100000),fecha:fechaDe(x),
-      monto:Math.round((x.monto-rec)*100)/100,categoria:x.cat,descripcion:x.nombre,tipo:'egreso'});
-    if(rec)db.movimientos.unshift({id:Date.now()+Math.floor(Math.random()*100000)+1,fecha:fechaDe(x),
-      monto:rec,categoria:'Imprevistos',descripcion:'Recargo '+x.nombre,tipo:'egreso',recargoCat:x.cat,sinFactura:true});
+    if(x.kind==='aho'){
+      // El recargo (p. ej. los $6 de la CPN) sale del efectivo pero no es ahorro: va como gasto aparte.
+      const rec=(x.rec>0&&x.monto>x.rec+0.004)?x.rec:0;
+      db.movimientos.unshift({id:nid(),fecha:fechaDe(x),monto:Math.round((x.monto-rec)*100)/100,categoria:x.cat,descripcion:x.nombre,tipo:'egreso'});
+      if(rec)db.movimientos.unshift({id:nid(),fecha:fechaDe(x),monto:rec,categoria:'Imprevistos',descripcion:'Recargo '+x.nombre,tipo:'egreso',recargoCat:x.cat,sinFactura:true});
+    }else{
+      const mov={id:nid(),fecha:fechaDe(x),monto:x.monto,categoria:x.cat,descripcion:x.desc,tipo:x.tipo,fijoId:x.id};
+      if(x.tipo==='egreso'&&x.sinFactura)mov.sinFactura=true;
+      db.movimientos.unshift(mov);
+    }
   });
   [...new Set(lineas.map(x=>x.yr+'-'+x.mi))].forEach(k=>{const [a,b]=k.split('-').map(Number);recalcHistMes(a,b);});
   save();
   renderReg();refreshDash();checkAlerts();renderInv();updateInvKpis();
-  toast('✅ '+lineas.length+' ahorros registrados · '+fm(tot));
+  toast('✅ '+lineas.length+' movimientos registrados');
 }
-
+// Lista de ingresos y gastos fijos que propone el aviso (editable).
+function openFijosModal(){
+  mType='fijos';
+  const cats={ingreso:['Salario','Décimos','Fondo de Reserva','Negocios','Otros Ingresos'],egreso:[...CAT_EV,...CAT_IMP,...CAT_DEU]};
+  const st='width:100%;min-width:0;box-sizing:border-box;background:var(--sf2);border:1px solid var(--bd);border-radius:7px;padding:7px 8px;color:var(--tx);font-size:12px;';
+  // Dos líneas por fijo (tipo · categoría · borrar / descripción · monto): cabe en el celular.
+  const fila=(f,i)=>`<div class="fijo-row" style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;padding:8px;margin-bottom:8px;background:rgba(255,255,255,.03);border:1px solid var(--bd);border-radius:9px;align-items:center;">
+    <select id="fj-t-${i}" onchange="fjCats(${i})" style="${st}"><option value="ingreso" ${f.tipo==='ingreso'?'selected':''}>Ingreso</option><option value="egreso" ${f.tipo!=='ingreso'?'selected':''}>Gasto</option></select>
+    <select id="fj-c-${i}" style="${st}">${cats[f.tipo==='ingreso'?'ingreso':'egreso'].map(c=>`<option ${c===f.categoria?'selected':''}>${c}</option>`).join('')}</select>
+    <button class="btn btn-d btn-sm" title="Quitar de la lista" onclick="this.parentElement.remove()">🗑️</button>
+    <input id="fj-d-${i}" value="${esc(f.descripcion||'')}" placeholder="Descripción (opcional)" style="${st}grid-column:1 / 3;"/>
+    <input id="fj-m-${i}" type="number" inputmode="decimal" step="0.01" value="${f.monto||''}" placeholder="0.00" style="${st}width:90px;text-align:right;font-family:'DM Mono',monospace;"/></div>`;
+  window._fjCats=cats;window._fjFila=fila;window._fjN=(db.fijos||[]).length;
+  document.getElementById('modal-t').textContent='⚙️ Ingresos y gastos fijos';
+  document.getElementById('modal-b').innerHTML=`<div style="font-size:11px;color:var(--tx3);margin-bottom:10px;">Lo que se repite cada mes. El aviso «Registros del mes» los propone desde el día ${AVISO_DIA} con fecha 1 del mes siguiente; los ahorros salen solos de tus metas.</div>
+    <div id="fj-lista">${(db.fijos||[]).map(fila).join('')}</div>
+    <button class="btn btn-g btn-sm" style="width:100%;margin-top:4px;" onclick="document.getElementById('fj-lista').insertAdjacentHTML('beforeend',_fjFila({tipo:'egreso',categoria:'Vivienda'},_fjN++))">+ Agregar fijo</button>`;
+  document.getElementById('modal-save').textContent='💾 Guardar';
+  document.getElementById('mainModal').classList.add('open');
+}
+function fjCats(i){
+  const t=document.getElementById('fj-t-'+i).value;
+  document.getElementById('fj-c-'+i).innerHTML=_fjCats[t].map(c=>`<option>${c}</option>`).join('');
+}
+function guardarFijos(){
+  const previos=db.fijos||[];
+  const nuevos=[];
+  document.querySelectorAll('#fj-lista .fijo-row').forEach(r=>{
+    const i=r.querySelector('select').id.split('-')[2];
+    const g=k=>document.getElementById('fj-'+k+'-'+i)?.value;
+    const monto=Math.round((parseFloat(g('m'))||0)*100)/100;
+    if(!(monto>0))return;
+    const prev=previos[+i];
+    // Un fijo nuevo rige desde el próximo registro: el mes siguiente si ya pasó el día del aviso.
+    const hoy=new Date(),k=hoy.getFullYear()*12+hoy.getMonth()+(hoy.getDate()>=AVISO_DIA?1:0);
+    const desde=prev&&prev.desde?prev.desde:Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');
+    nuevos.push({id:prev?prev.id:'fj_'+Date.now()+'_'+i,tipo:g('t'),categoria:g('c'),descripcion:(g('d')||'').trim(),monto,factura:prev?!!prev.factura:false,desde});
+  });
+  db.fijos=nuevos;
+  save();closeModal();refreshDash();toast('✅ Fijos guardados');
+}
 function refreshDash(){
   renderBackupEstado(); // depende de db: debe repintarse con cada refresco, no una sola vez al arrancar
   if(typeof pnRefrescar==='function')pnRefrescar(); // todo lo que refresca el Dashboard refresca el Panel
@@ -4410,6 +4522,7 @@ function prevCalc(){
 
 function saveModal(){
   if(mType==='retorno'){guardarRetorno();return;}
+  if(mType==='fijos'){guardarFijos();return;}
   if(mType==='saldo'){
     db.saldoInicial=parseFloat(document.getElementById('si-val')?.value)||0;
     save();

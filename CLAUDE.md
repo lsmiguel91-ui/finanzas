@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14g)
+Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14h)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -269,6 +269,16 @@ Fondo emergencia a 50 meses: sigue con $100/mes hasta llegar a ~$5.000 (jul-2030
 recargo como gasto «Imprevistos» con `recargoCat` (la categoría de ahorro que cubre, para que el aviso de
 pendientes lo cuente). `separarRecargoCPN()` (bandera `_migRecargoAparte`) partió los «Ahorros CPN» ya
 registrados terminados en $…06. Cash y total de egresos idénticos; el ahorro baja $6 por mes.
+
+## Aviso «Registros del mes» (Dashboard, desde 14-dic-2026)
+
+Une los ahorros de las metas y los fijos de `db.fijos` ({id,tipo,categoria,descripcion,monto,factura,desde}).
+Desde el día `AVISO_DIA` (26) propone también los del mes siguiente con fecha día 1 (así registra el usuario
+cuando cobra). Un fijo está cubierto si hay un movimiento con su `fijoId`, o de su categoría y tipo en los
+primeros 5 días del mes; ✕ lo descarta solo ese mes (`db.fijosDescartados`). «⚙️ Fijos» edita la lista; un
+fijo nuevo rige desde el próximo registro (`desde`). `sembrarFijos()` (bandera `_migFijos`) cargó sueldo,
+décimos, fondo de reserva, Vivienda Mami $100 y Salud Mami $23,50 desde ene-2027. Los fijos no tocan el
+efectivo hasta registrarse (no son débitos automáticos).
 `getMesesHastaHoy` devuelve 0 para una meta que empieza en un mes futuro (antes el mínimo de 1 le daba saldo de hoy).
 
 ## Animales propios de El Quinche (Inversiones → ganado, desde v53)

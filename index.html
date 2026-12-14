@@ -849,7 +849,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='2026-12-14c'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='2026-12-14d'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-12-14'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -1058,6 +1058,20 @@ function correrMigraciones(){
   migrarGllReinversionV48();
   migrarReinversionAgo26V49();
   migrarSobranteFondoGanado();
+  crearMetaCPN2027();
+}
+// Pedido del usuario (14-dic-2026): renovó el débito mensual de $900 en la CPN para 2027.
+// Claude no escribe en la hoja, así que la meta se crea aquí una sola vez. Id fijo: si dos
+// equipos la crean antes de sincronizar, es la misma meta y no se duplica.
+function crearMetaCPN2027(){
+  if(db._migMetaCPN2027)return;
+  db.inv=db.inv||{};db.inv.metas=db.inv.metas||[];
+  const ID=1797300000001;
+  const ya=db.inv.metas.some(m=>m.id===ID||(m.desc==='CPN'&&String(m.fi||'')>='2027-01'));
+  if(!ya)db.inv.metas.push({id:ID,nombre:'Mis decimos 2027',desc:'CPN',tasaA:6.5,plazo:12,fi:'2027-01-01',aporte:900,
+    tramosAporte:[{desde:'2027-01-01',monto:900}],retiros:[],aportesExtra:[],recargo:6});
+  db._migMetaCPN2027=true;
+  save();
 }
 // Reparación (14-dic-2026): bajar el capital del Fondo Ganado en formación no devolvía la
 // diferencia al efectivo. Si los aportes del fondo suman más que su capital, el sobrante

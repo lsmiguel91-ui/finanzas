@@ -849,7 +849,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='2026-12-14d'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='2026-12-14e'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-12-14'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -3772,7 +3772,7 @@ function renderMetas(){
       <td class="mono tr" style="color:var(--gold)">${fm(res.saldo)}</td>
       <td class="mono" style="font-size:11px;">${fin}</td>
       <td class="tc" style="white-space:nowrap;">
-        ${inv.fi?`<button class="btn btn-p btn-sm" onclick="openRetornoModal('metas',${jsArg(inv.id)})" title="${diffD(today(),fin)<=0?'Registrar retorno':'Cobrar y cerrar antes del fin (la entidad te pagó antes)'}" style="margin-right:3px;">💰</button>`:''}
+        ${inv.fi&&inv.fi<=today()?`<button class="btn btn-p btn-sm" onclick="openRetornoModal('metas',${jsArg(inv.id)})" title="${diffD(today(),fin)<=0?'Registrar retorno':'Cobrar y cerrar antes del fin (la entidad te pagó antes)'}" style="margin-right:3px;">💰</button>`:''}
         <button class="btn btn-w btn-sm" onclick="openInvModal('metas',${jsArg(inv.id)})" style="margin-right:3px;">✏️</button>
         <button class="btn btn-d btn-sm" onclick="delInv('metas',${jsArg(inv.id)})">🗑️</button>
       </td></tr>`;
@@ -4165,6 +4165,9 @@ function getMesesHastaHoy(fi){
   const inicio=parseLocalDate(fi||today());
   const now=new Date();
   const mesesBase=(now.getFullYear()-inicio.getFullYear())*12+(now.getMonth()-inicio.getMonth());
+  // Meta que empieza en un mes futuro (p. ej. una renovación de enero): aún no lleva aportes.
+  // Antes el mínimo de 1 le contaba un aporte y mostraba saldo de hoy en una meta sin empezar.
+  if(mesesBase<0)return 0;
   const incluirMesActual=now.getDate()>=1?1:0;
   return Math.max(1, mesesBase+incluirMesActual);
 }

@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14d)
+Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14e)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -263,6 +263,7 @@ de las versiones del mismo día (`2026-12-14b` > `2026-12-14`).
 del fondo lo dice. Activar en Finanzas queda como opción secundaria y, como todo lote activo, exige plazo > 0
 (con plazo 0 salía «Vencida» el mismo día y ofrecía 💰 de una venta inexistente).
 `crearMetaCPN2027()` (bandera `_migMetaCPN2027`, id fijo) creó la meta del débito CPN renovado para 2027.
+`getMesesHastaHoy` devuelve 0 para una meta que empieza en un mes futuro (antes el mínimo de 1 le daba saldo de hoy).
 
 ## Animales propios de El Quinche (Inversiones → ganado, desde v53)
 

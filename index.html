@@ -849,8 +849,8 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='v55'; // interno: caché y control de versión entre equipos; no se muestra
-const APP_FECHA='2026-12-08'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
+const APP_VERSION='2026-12-14'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_FECHA='2026-12-14'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
 const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -2273,9 +2273,18 @@ function openRetornoModal(kind,id,montoFijo,fechaFija){
     titulo='💰 Cierre PF — '+nom;
     info=`Capital ${fm(src.cap||0)} + interés ${fm(monto-(src.cap||0))} · Venció ${fin}`;
   }else if(kind==='metas'){
-    const fin=addM(src.fi,src.plazo||12);monto=saldoFinalMeta(src);fecha=fin<today()?fin:today();
-    titulo='💰 Cierre Meta — '+nom;
-    info=`Saldo final (capital + interés) · Terminó ${fin}`;
+    const fin=addM(src.fi,src.plazo||12);
+    if(fin>today()){
+      // Cierre anticipado: la entidad acreditó antes del fin del plazo (p. ej. la CPN
+      // paga el ahorro programado en diciembre). Se propone el saldo de hoy.
+      monto=pnSaldoMeta(src);fecha=today();
+      titulo='💰 Cierre anticipado Meta — '+nom;
+      info=`Terminaba ${fin}. Escribe lo que te acreditaron de verdad: la meta se cierra y deja de pedir aportes.`;
+    }else{
+      monto=saldoFinalMeta(src);fecha=fin<today()?fin:today();
+      titulo='💰 Cierre Meta — '+nom;
+      info=`Saldo final (capital + interés) · Terminó ${fin}`;
+    }
   }else if(kind==='ganado'){
     titulo='💰 Retorno lote — '+(src.desc||'');
     if(src.ventaReal>0){
@@ -3729,7 +3738,7 @@ function renderMetas(){
       <td class="mono tr" style="color:var(--gold)">${fm(res.saldo)}</td>
       <td class="mono" style="font-size:11px;">${fin}</td>
       <td class="tc" style="white-space:nowrap;">
-        ${inv.fi&&diffD(today(),fin)<=0?`<button class="btn btn-p btn-sm" onclick="openRetornoModal('metas',${jsArg(inv.id)})" title="Registrar retorno" style="margin-right:3px;">💰</button>`:''}
+        ${inv.fi?`<button class="btn btn-p btn-sm" onclick="openRetornoModal('metas',${jsArg(inv.id)})" title="${diffD(today(),fin)<=0?'Registrar retorno':'Cobrar y cerrar antes del fin (la entidad te pagó antes)'}" style="margin-right:3px;">💰</button>`:''}
         <button class="btn btn-w btn-sm" onclick="openInvModal('metas',${jsArg(inv.id)})" style="margin-right:3px;">✏️</button>
         <button class="btn btn-d btn-sm" onclick="delInv('metas',${jsArg(inv.id)})">🗑️</button>
       </td></tr>`;

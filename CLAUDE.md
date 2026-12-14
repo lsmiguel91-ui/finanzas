@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 8-dic-2026** (interno v55)
+Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -243,6 +243,14 @@ El Análisis Portafolio 20/50/30 reparte por **lo aportado** (igual que ganado y
 La tabla de metas tiene la columna «Saldo hoy» (`pnSaldoMeta`) con «🏦 banco <fecha>» o «estimado». No toca
 el efectivo (`efectivoHoy` no usa el saldo de las metas). Regla para el usuario: actualizar el saldo real
 cuando revise el banco; los retiros y aportes se siguen registrando igual.
+
+## Cierre anticipado de metas (desde 14-dic-2026)
+
+El 💰 de una meta aparece siempre, no solo después del fin del plazo: la CPN acredita el ahorro
+programado antes de que termine. Antes del fin, el modal se titula «Cierre anticipado», propone el
+saldo de hoy (`pnSaldoMeta`) y la fecha de hoy; el usuario escribe lo acreditado. Al confirmar, igual
+que un cierre normal: ingreso «Retorno Inversión» y destinos con `flujoInv`, y la meta se elimina
+(deja de pedir aportes). La renovación del débito se registra como meta nueva.
 
 ## Animales propios de El Quinche (Inversiones → ganado, desde v53)
 

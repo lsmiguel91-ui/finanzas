@@ -849,7 +849,7 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='2026-12-14b'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_VERSION='2026-12-14c'; // interno: caché y control de versión entre equipos; no se muestra
 const APP_FECHA='2026-12-14'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
@@ -3921,8 +3921,9 @@ function openInvModal(type,id){
     ${inv?.enFormacion?`<div style="padding:10px 12px;background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.3);border-radius:8px;font-size:11px;color:var(--tx2);margin-bottom:10px;">
       <div style="font-weight:700;color:#a78bfa;margin-bottom:4px;">🐄 Fondo en formación</div>
       ${(inv.aportes||[]).map(a=>`<div>· ${a.fecha} — ${fm(a.monto)} <span style="color:var(--tx3);">(${a.origen||'aporte'})</span></div>`).join('')||'<div>Sin aportes registrados</div>'}
-      <div style="margin-top:6px;color:var(--tx3);">Si completas con dinero de tu efectivo, sube el capital: la diferencia se registra como Reinversión.</div>
-      <label style="display:flex;align-items:center;gap:6px;margin-top:8px;cursor:pointer;color:var(--ok);font-weight:600;"><input type="checkbox" id="mi-activar" style="width:auto;"/> ✅ Inversión ejecutada — activar lote (usa fecha de compra y plazo)</label>
+      <div style="margin-top:6px;color:var(--tx3);">Si completas con dinero de tu efectivo, sube el capital: la diferencia se registra como Reinversión. Si inviertes menos, bájalo: lo que sobra vuelve a tu efectivo.</div>
+      <div style="margin-top:8px;padding:8px 10px;background:rgba(201,125,38,.12);border:1px solid rgba(201,125,38,.4);border-radius:7px;color:var(--tx2);">🐄 <strong>El lote real se crea en Ganadería</strong> y se vincula a este fondo en «🔗 Fondo de Finanzas». Al guardarlo allá, Finanzas reemplaza este fondo por el lote, sin contarlo dos veces. Deja el fondo «en formación» hasta entonces.</div>
+      <label style="display:flex;align-items:center;gap:6px;margin-top:8px;cursor:pointer;color:var(--tx3);font-weight:600;"><input type="checkbox" id="mi-activar" style="width:auto;"/> Activar aquí sin Ganadería (usa fecha de compra y plazo; el plazo es obligatorio)</label>
     </div>`:''}
     <div class="fg"><label>Descripción</label><input id="mi-desc" value="${inv?.desc||''}" placeholder="ej: AM — Ene 2026"/></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -4366,6 +4367,9 @@ function saveModal(){
   const invPrev=mMode==='edit'?db.inv[mType].find(x=>x.id===mId):null;
   let postSave=null; // acciones de efectivo tras guardar
   if(mType==='ganado'){
+    // Un lote activo sin plazo sale «Vencida» el mismo día de compra y ofrece una venta que no existe.
+    const quedaEnFormacion=invPrev&&invPrev.enFormacion&&!document.getElementById('mi-activar')?.checked;
+    if(!quedaEnFormacion&&!(plazo>0)){toast('⚠️ Pon el plazo estimado en meses (mayor a 0)',false);document.getElementById('mi-plazo')?.focus();return;}
     obj.cap=parseFloat(document.getElementById('mi-cap')?.value)||0;
     obj.tasa=0; // La tasa real se calcula al registrar la venta
     // Preservar campos existentes (venta, origen bitácora, señal, fondo)

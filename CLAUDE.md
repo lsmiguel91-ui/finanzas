@@ -302,33 +302,37 @@ Gráficas vivas para el celular, sin cifras propias: todo sale de las funciones 
 Dashboard (`efectivoHoy`, `cashRealFinMes`, `calcProyeccion`, `ahorrosEsperadosMes`,
 `calcMetaConRetiros`, `saldoFinalMeta`, `retornoPF`). Funciones `pn*` y `renderPanel*`.
 
-- **Indicadores**: efectivo hoy, egresos del mes (los mismos del Dashboard, con su
-  proyectado), ingreso pasivo por día y gastos fijos con su cobertura.
-- **Cash del mes día a día**: cada movimiento sube o baja la línea, rotulado (+/−) y
-  con su detalle al tocar el punto. Cierra exacto en `efectivoHoy`; la parte punteada
-  es el egreso proyectado que ya calcula la app (`calcProyeccion`) y la TC el último
-  día, y cierra exacto en `cashRealFinMes`. Segunda línea: el cash menos la deuda de la
-  tarjeta (consumos del estado que se paga este mes, cada uno en su día; lo comprado
-  antes del mes cuenta desde el día 1). **No se usan promedios para el día a día**
+- **Indicadores**: efectivo en el banco (con «si pagas la tarjeta hoy» y el cierre del mes), egresos del
+  mes (los mismos del Dashboard, con su proyectado), ingreso pasivo por día y gastos fijos con su cobertura.
+- **Cash del mes día a día** (textos rehechos el 19-dic-2026 a pedido del usuario: no entendía cuánto
+  efectivo tenía, cuánto gastó cada día ni cuánto con tarjeta): verde = «Efectivo en el banco», cada
+  movimiento sube o baja la línea; cierra exacto en `efectivoHoy`; lo punteado es el egreso proyectado
+  (`calcProyeccion`) y la TC el último día, y cierra exacto en `cashRealFinMes`. Coral = «Lo que te queda si
+  pagas la tarjeta»: el cash menos los consumos del estado que se paga este mes (`pnTCDelMes`, cada uno en su
+  día; lo comprado antes del mes cuenta desde el día 1). Tooltip por día: efectivo al cierre, lo que quedaría
+  pagando la tarjeta, «Gastaste» (efectivo + tarjeta, con la parte de tarjeta aparte), «Ingresó», «A ahorro o
+  inversión (no es gasto)» y hasta 4 movimientos (💳 = con tarjeta). La nota: efectivo hoy, deuda de la
+  tarjeta, lo que queda si la paga y cómo cierra el mes. **No se usan promedios para el día a día**
   (decisión del usuario, 21-nov-2026).
+- **Tu dinero hoy** (desde 19-dic-2026, sobre el gráfico de pasivo): una tarjeta por lugar (ganado, plazo
+  fijo, fondo de emergencia, metas, efectivo del banco) con monto, % del total y cuánto gana por día y por
+  mes, más el total. `pnDistribucion` usa los mismos capitales y tasas que `pnProyectar` en el mes 0, así que
+  el total mensual coincide con el indicador de ingreso pasivo. El efectivo no gana.
 - **Pasivo contra gastos**: rendimiento del capital por fuente frente a dos líneas:
   gastos fijos (regla de «fijo» de la proyección, sin ahorro) y gasto total típico
   (efectivo + TC, sin ahorro). **Mediana de los últimos 3 meses cerrados, por
   categoría para los fijos**: un gasto que dejó de repetirse (el carro ya pagado) no
   cuenta. El promedio simple daba >$2.000 por un pago único y el usuario lo rechazó.
-- **¿Qué hago con el dinero que se libera?**: metas, PF y lotes que vencen en 12
-  meses (o un monto manual). Compara todo a ganado, todo a PF y la recomendación, más
-  el mal año del ganado (−25 %, la misma escala de la tabla de riesgo de Inversiones).
-  Recomendación: primero el fondo de emergencia (3 meses de gasto típico; cuenta las
-  metas con «emergencia» en el nombre), luego ganado hasta el tope del perfil, el
-  resto a PF.
+- **Quitado el 19-dic-2026 (no lo usaba):** la tarjeta «¿Qué hago con el dinero que se libera?», la pestaña
+  «Asesor IA» (el análisis lo da la oficina con los reportes), y en Inversiones la «Tabla de riesgo» y la
+  «Estrategia IC 2027». No volver a ponerlos sin que el usuario lo pida. `pnRecomendar` sigue: lo usa el portafolio.
 - **Portafolio**: reparto actual contra Conservador 20/50/30 (el de Inversiones),
   Balanceado 40/40/20 y Crecimiento 60/25/15: ganancia en año normal y en mal año.
   Se recomienda Conservador mientras falte fondo de emergencia; luego Balanceado.
 - Supuestos de `pnProyectar`: ganado al rendimiento real de los lotes vendidos (tu
   parte, vía `retornoGanado`), PF y metas a su `tasaA`, todo reinvertido; las metas se
   renuevan con su aporte actual. **Al vencer, cada meta (salvo el fondo de emergencia)
-  entrega su saldo y se reparte como la recomendación** (emergencia → ganado hasta el
+  entrega su saldo y se reparte** (emergencia hasta 3 meses de gasto típico → ganado hasta el
   tope del perfil → PF); `pnProyectar(m,sim,{reparto:false})` da el caso sin reparto y
   la nota muestra ambas fechas (pedido del usuario, 21-nov-2026: sin reparto el morado
   de metas dominaba y parecía que convenía invertir en metas). Meta de la finca:

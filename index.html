@@ -219,7 +219,6 @@ details[open] summary::before{transform:rotate(90deg);}
   <button onclick="showTab('panel',this)">🚀 Panel</button>
   <button onclick="showTab('inversiones',this)">📈 Inversiones</button>
   <button onclick="showTab('historial',this)">📅 Historial</button>
-  <button onclick="showTab('asesor',this)">🤖 Asesor IA</button>
 </nav>
 </div>
 <main>
@@ -568,13 +567,17 @@ details[open] summary::before{transform:rotate(90deg);}
 .pn-hz{display:flex;gap:6px;margin-bottom:6px;}
 .pn-hz button{background:var(--sf2);border:1px solid var(--bd);color:var(--tx2);border-radius:14px;padding:4px 12px;font-size:11px;font-family:'Outfit',sans-serif;cursor:pointer;}
 .pn-hz button.act{background:var(--ac5);color:var(--tx);border-color:var(--ac5);}
-.pn-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;-webkit-overflow-scrolling:touch;}
-.pn-chips button{flex:0 0 auto;text-align:left;background:var(--sf2);border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:7px 10px;font-size:11px;font-family:'Outfit',sans-serif;cursor:pointer;line-height:1.35;max-width:190px;}
-.pn-chips button span{color:var(--tx3);font-size:10px;}
-.pn-chips button.act{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset;}
-.pn-man{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
-.pn-man label{display:flex;flex-direction:column;font-size:10px;color:var(--tx3);gap:3px;}
-.pn-man input,.pn-man select{background:var(--sf2);border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:8px;font-size:14px;font-family:'Outfit',sans-serif;width:100%;min-width:0;}
+.pn-dist{margin:4px 0 12px;}
+.pn-dist-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;}
+@media(max-width:480px){.pn-dist-g{grid-template-columns:1fr 1fr;}}
+.pn-dist .d{background:var(--sf2);border:1px solid var(--bd);border-left:3px solid var(--dc,var(--bd));border-radius:10px;padding:9px 11px;}
+.pn-dist .d .l{font-size:11px;color:var(--tx2);}
+.pn-dist .d .v{font-family:'DM Mono',monospace;font-size:16px;color:var(--tx);margin-top:2px;}
+.pn-dist .d .p{font-size:10px;color:var(--tx3);}
+.pn-dist .d .g{font-size:11px;color:#7ee2a8;margin-top:4px;font-family:'DM Mono',monospace;}
+.pn-dist .d .g.cero{color:var(--tx3);font-family:'Outfit',sans-serif;}
+.pn-dist .d.tot{background:rgba(242,201,76,.07);border-color:rgba(242,201,76,.3);border-left-color:#f2c94c;margin-bottom:8px;}
+.pn-dist .d.tot .v{font-size:18px;}
 .pn-kpi{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;}
 .pn-kpi .l{font-size:10px;color:var(--tx3);}
 .pn-kpi .v{font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:var(--tx);margin-top:2px;}
@@ -595,29 +598,18 @@ details[open] summary::before{transform:rotate(90deg);}
 
   <div class="card pn-card" style="--ca:#a8d5b5;">
     <div class="pn-tit">💵 Cash del mes, día a día</div>
-    <div class="pn-sub">Cada ingreso sube la línea (+) y cada egreso la baja (−). La parte punteada son los egresos que faltan en el mes.</div>
-    <div class="pn-graf"><canvas id="pn-c-cash" role="img" aria-label="Cash del mes día a día"></canvas></div>
+    <div class="pn-sub">Verde: tu efectivo en el banco cada día (sube con cada ingreso, baja con cada gasto). Coral: lo que te quedaría si pagaras ya la tarjeta. Lo punteado es estimado.</div>
+    <div class="pn-graf" style="height:300px;"><canvas id="pn-c-cash" role="img" aria-label="Cash del mes día a día"></canvas></div>
     <div class="pn-nota" id="pn-n-cash"></div>
   </div>
 
   <div class="card pn-card" style="--ca:#c97d26;">
     <div class="pn-tit">🌱 Ingreso pasivo contra tus gastos</div>
-    <div class="pn-sub">Lo que tu capital gana al mes, por fuente, frente a tus gastos fijos y a tu gasto total típico.</div>
+    <div class="pn-sub">Primero, cómo está repartido hoy tu dinero y cuánto te gana cada parte. Abajo, cómo crece ese ingreso frente a tus gastos.</div>
+    <div class="pn-dist" id="pn-dist"></div>
     <div class="pn-hz" id="pn-hz"></div>
     <div class="pn-graf"><canvas id="pn-c-pasivo" role="img" aria-label="Ingreso pasivo mensual por fuente frente a gastos fijos y gasto típico"></canvas></div>
     <div class="pn-nota" id="pn-n-pasivo"></div>
-  </div>
-
-  <div class="card pn-card" style="--ca:#f2c94c;">
-    <div class="pn-tit">🧭 ¿Qué hago con el dinero que se libera?</div>
-    <div class="pn-sub">Lo que vence en los próximos 12 meses. Elige uno y compara tres caminos: cuánto ganas con cada uno.</div>
-    <div class="pn-chips" id="pn-d-chips"></div>
-    <div class="pn-man" id="pn-d-manual" style="display:none;">
-      <label>Monto $<input id="pn-d-monto" type="number" inputmode="decimal" min="0" step="100" placeholder="p. ej. un cobro" oninput="renderPanelDecision()"></label>
-      <label>Cuándo<select id="pn-d-cuando" onchange="renderPanelDecision()"></select></label>
-    </div>
-    <div class="pn-graf"><canvas id="pn-c-dec" role="img" aria-label="Ganancia acumulada de tres opciones de inversión"></canvas></div>
-    <div class="pn-nota" id="pn-n-dec"></div>
   </div>
 
   <div class="card pn-card" style="--ca:#8a6be6;">
@@ -764,22 +756,6 @@ details[open] summary::before{transform:rotate(90deg);}
   </div>
 </div>
 
-<!-- ═══════════════ ASESOR IA ═══════════════ -->
-<div id="tab-asesor" class="tp">
-  <div style="background:linear-gradient(135deg,rgba(212,168,67,.12),rgba(15,32,20,.98));border:1px solid rgba(212,168,67,.35);border-radius:13px;padding:16px 20px;margin-bottom:18px;display:flex;align-items:center;gap:14px;">
-    <div style="font-size:32px;flex-shrink:0;">🏡</div>
-    <div>
-      <div style="font-family:'DM Serif Display',serif;font-size:18px;color:var(--gold);">Asesor Financiero &middot; Meta: Finca en Santo Domingo</div>
-      <div style="font-size:12px;color:var(--tx2);margin-top:3px;">Análisis y estrategia orientada a tu objetivo de largo plazo &middot; ~10 hectáreas &middot; SDT</div>
-    </div>
-  </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;">
-    <button class="btn btn-p" id="btn-anal-3" onclick="showAnalisis(3)">📅 Mes Actual</button>
-    <button class="btn btn-g" id="btn-anal-2" onclick="showAnalisis(2)">🔮 Escenarios</button>
-  </div>
-  <div id="analisis-panel"></div>
-</div>
-
 </main>
 
 <!-- MODAL MULTI-USO -->
@@ -849,8 +825,8 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='2026-12-14h'; // interno: caché y control de versión entre equipos; no se muestra
-const APP_FECHA='2026-12-14'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
+const APP_VERSION='2026-12-19'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_FECHA='2026-12-19'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
 const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -1773,13 +1749,6 @@ function showTab(id,btn){
   if(id==='panel'){renderPanel();}
   if(id==='inversiones'){renderInv();updateInvKpis();}
   if(id==='historial'){renderHistorial();}
-  if(id==='asesor'){showAnalisis(analisisActivo);}
-  // Al salir del asesor IA, refrescar dashboard en background
-  const lastTab=window._lastTab||'dashboard';
-  if(lastTab==='asesor'&&id!=='asesor'){
-    refreshDash();checkAlerts();updateTCTracker();
-    setTimeout(()=>{renderPie(0,0,0,0,0,0,0,0);},50);
-  }
   window._lastTab=id;
 }
 
@@ -1880,7 +1849,7 @@ function guardar(){
   db.movimientos.unshift(mov);
   const dd=parseLocalDate(f);
   recalcHistMes(dd.getFullYear(), dd.getMonth());
-  save();renderReg();refreshDash();refreshAsesorSiActivo();limpiarReg();
+  save();renderReg();refreshDash();limpiarReg();
   toast('✅ '+cat+' '+fm(m));
 }
 
@@ -1896,7 +1865,7 @@ function eliminarMov(id){
   const mov=db.movimientos.find(m=>m.id===id);
   db.movimientos=db.movimientos.filter(m=>m.id!==id);
   if(mov){const d=parseLocalDate(mov.fecha);recalcHistMes(d.getFullYear(),d.getMonth());}
-  save();renderReg();refreshDash();refreshAsesorSiActivo();toast('🗑️ Eliminado');
+  save();renderReg();refreshDash();toast('🗑️ Eliminado');
 }
 
 // ════════════════════════════════════════
@@ -1949,7 +1918,7 @@ function guardarOActualizar(){
     document.getElementById('btnGuardar').textContent='💾 Guardar';
     document.getElementById('btnGuardar').style.background='';
     document.getElementById('btnGuardar').style.color='';
-    save();renderReg();refreshDash();refreshAsesorSiActivo();limpiarReg();
+    save();renderReg();refreshDash();limpiarReg();
     toast('✅ Movimiento actualizado');
   } else {
     guardar();
@@ -2473,7 +2442,7 @@ function guardarRetorno(){
   if(kind==='plazo'||kind==='metas') db.inv[kind]=db.inv[kind].filter(x=>x.id!==id);
   if(kind==='ganado'){db.invCerradas=db.invCerradas||[];if(!db.invCerradas.includes('ganado:'+id))db.invCerradas.push('ganado:'+id);}
   save();closeModal();
-  renderInv();updateInvKpis();renderFincaTracker();refreshDash();checkAlerts();renderReg();refreshAsesorSiActivo();
+  renderInv();updateInvKpis();renderFincaTracker();refreshDash();checkAlerts();renderReg();
   toast('✅ Retorno '+fm(monto)+' registrado'+(monto-aPF-aFG-aMT>0.004?' · '+fm(monto-aPF-aFG-aMT)+' en efectivo':''));
   if(nuevoPF)setTimeout(()=>{openInvModal('plazo',nuevoPF.id);toast('🏦 Revisa tasa y plazo del nuevo PF');},250);
 }
@@ -3094,7 +3063,7 @@ function renderEstiloVida(){
 
 // ════════════════════════════════════════
 //  DESGLOSE POR CATEGORÍA · comparación contra el MES ANTERIOR
-//  (movido desde Asesor IA → Mes Actual, integrado en Análisis Estilo de Vida)
+//  (integrado en Análisis Estilo de Vida)
 // ════════════════════════════════════════
 function catTotalesMes(yr,mi){
   const res={};
@@ -3328,7 +3297,7 @@ function renderFincaTracker(){
 }
 
 // ════════════════════════════════════════
-//  PANEL — gráficas vivas y asesor de decisiones
+//  PANEL — gráficas vivas
 // ════════════════════════════════════════
 // Todo sale de las mismas funciones del Dashboard (efectivoHoy, cashRealFinMes,
 // calcProyeccion, ahorrosEsperadosMes, calcMetaConRetiros…): el panel no tiene cifras
@@ -3338,14 +3307,14 @@ const PN_COL={gan:'#c97d26',pf:'#1fa196',meta:'#8a6be6',cash:'#a8d5b5',ref:'#e8f
 const PN_META_FINCA=100000;
 const PN_DIAS_MES=30.4;
 const PN_MES_C=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const PN_PERDIDA_GANADO=0.25;   // «mal año» del ganado: misma escala que la tabla de riesgo de Inversiones
+const PN_PERDIDA_GANADO=0.25;   // «mal año» del ganado: pierde 25 % y no rinde ese año
 const PN_MESES_EMERG=3;         // fondo de emergencia = 3 meses de gasto típico
 const PN_PERFILES=[
   {id:'cons',nom:'🛡️ Conservador',g:.20,p:.50,m:.30,nota:'el modelo 20/50/30 de Inversiones'},
   {id:'bal', nom:'⚖️ Balanceado', g:.40,p:.40,m:.20,nota:'crece más sin depender del ganado'},
   {id:'crec',nom:'🚀 Crecimiento',g:.60,p:.25,m:.15,nota:'máximo rendimiento, más riesgo'},
 ];
-let _pnCharts={}, _pnHz=24, _pnEvento=null;
+let _pnCharts={}, _pnHz=24;
 const pnFmt0=v=>(v<0?'−':'')+'$'+Math.round(Math.abs(v)).toLocaleString('es-EC');
 const pnFs=v=>(v<0?'−':'')+fm(v);
 const pnFecha=(k)=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+k,1);};
@@ -3484,29 +3453,6 @@ const pnCruce=(rows,v)=>{const r=v>0?rows.find(x=>x.pas>=v):null;return r?r.k:nu
 const pnLlegaMeta=rows=>{const r=rows.find(x=>x.pat>=PN_META_FINCA);return r?r.k:null;};
 function pnCuando(k){if(k===null)return 'más de 50 años';if(k===0)return 'ya';const a=Math.floor(k/12),m=k%12;return pnMesLargo(k)+' ('+(a?a+(a===1?' año':' años'):'')+(a&&m?' y ':'')+(m?m+(m===1?' mes':' meses'):'')+')';}
 
-// ── Dinero que se libera en los próximos 12 meses ──
-function pnEventos(){
-  const T=pnTasas(), hoy=today(), ev=[];
-  (db.inv.metas||[]).forEach(inv=>{
-    if(!inv.fi)return;const f0=parseLocalDate(addM(inv.fi,inv.plazo||12));f0.setDate(f0.getDate()-1); // último día del plazo
-    const f=f0.getFullYear()+'-'+String(f0.getMonth()+1).padStart(2,'0')+'-'+String(f0.getDate()).padStart(2,'0');const k=pnKDe(f);
-    if(f>=hoy&&k<=12){const v=saldoFinalMeta(inv);if(v>1)ev.push({id:'m'+inv.id,ico:'🎯',nom:'Meta «'+(inv.nombre||inv.desc)+'»',f,k,monto:v});}
-  });
-  (db.inv.plazo||[]).forEach(inv=>{
-    if(!inv.fi)return;const f=finReal(inv);const k=pnKDe(f);
-    if(f>=hoy&&k<=12)ev.push({id:'p'+inv.id,ico:'🏦',nom:/^PF/i.test(inv.nombre||'')?inv.nombre:'PF '+(inv.nombre||inv.desc),f,k,monto:retornoPF(inv)});
-  });
-  (db.inv.ganado||[]).filter(i=>!i.ventaReal).forEach(inv=>{
-    const f=inv.ff||inv.fventaEst||(inv.fi?finReal(inv):'');if(!f)return;const k=pnKDe(f);
-    if(f>=hoy&&k<=12)ev.push({id:'g'+inv.id,ico:'🐄',nom:'Venta '+(inv.desc||'lote'),f,k,monto:(inv.cap||0)*(1+T.gan*(inv.plazo||0)),est:true});
-  });
-  ev.sort((a,b)=>a.f.localeCompare(b.f));
-  // Mismo mes de vencimiento: también como bloque, que es como llega a la cuenta
-  const porMes={};ev.forEach(e=>{(porMes[e.k]=porMes[e.k]||[]).push(e);});
-  Object.entries(porMes).forEach(([k,l])=>{if(l.length>1&&l.every(e=>e.ico==='🎯'))ev.unshift({id:'mm'+k,ico:'🎁',nom:'Metas que vencen en '+pnMesLargo(+k),f:l[0].f,k:+k,monto:l.reduce((s,e)=>s+e.monto,0)});});
-  return ev;
-}
-
 // ════ Render ════
 // Cualquier cambio (registro, TC importada, inversión, sincronización) repinta el Panel
 // si está a la vista. Agrupado: varios cambios seguidos = un solo repintado.
@@ -3523,8 +3469,9 @@ function renderPanel(){
   const egrHoy=p.gastosFijos+p.gastosVariables+p.gastosImprevistos;
   const F=pnFijos(), base=pnProyectar(600), r0=base[0];
   const cob=F.mediana>0?r0.pas/F.mediana*100:0;
+  const dTC=getTCEstado(yr,mi)>0?pnDeudaTCHasta(pnTCDelMes(yr,mi),now.getDate()):0; // deuda de la tarjeta a hoy
   const kp=[
-    {l:'💵 Efectivo hoy',v:ef==null?'—':pnFs(ef),s:'fin de mes, ya pagada la tarjeta: '+(fin==null?'—':pnFs(fin))},
+    {l:'💵 Efectivo en el banco',v:ef==null?'—':pnFs(ef),s:(ef!=null&&dTC>0.005?'si pagas la tarjeta hoy: '+pnFs(ef-dTC)+' · ':'')+'cierras el mes con '+(fin==null?'—':pnFs(fin))},
     {l:'🧾 Egresos del mes',v:fm(egrHoy),s:'proyectado: '+fm(p.egrProyectado)},
     {l:'🌱 Ingreso pasivo',v:fm(r0.pas/PN_DIAS_MES)+'/día',s:fm(r0.pas)+' al mes'},
     {l:'🏠 Gastos fijos',v:fm(F.mediana)+'/mes',s:'el pasivo cubre el '+cob.toFixed(0)+' %'},
@@ -3539,7 +3486,7 @@ function renderPanel(){
     renderPanelCash(yr,mi,ef,fin,p);
     renderPanelPasivo(base,F);
   }
-  renderPanelDecision();
+  renderPanelDistribucion(ef);
   renderPanelPortafolio();
 }
 
@@ -3556,35 +3503,51 @@ const pnEtiquetas={id:'pnEtiquetas',afterDatasetsDraw(ch){
   });
   ctx.restore();
 }};
+// Consumos del estado de la tarjeta que se paga este mes: lo comprado antes del mes
+// cuenta desde el día 1; lo de este mes, en su día. Lo usan el indicador y la gráfica.
+function pnTCDelMes(yr,mi){
+  const dm=new Date(yr,mi+1,0).getDate(), items=[];
+  (db.tcPagos||[]).filter(x=>x.periodoImport&&x.periodoImport.anyo===yr&&x.periodoImport.mes===MN[mi])
+    .forEach(x=>(x.detalle||[]).forEach(t=>{
+      const f=parseLocalDate(t.fecha), antes=f.getFullYear()<yr||(f.getFullYear()===yr&&f.getMonth()<mi);
+      items.push({dia:antes?1:Math.min(f.getDate(),dm),antes,monto:t.monto||0,desc:String(t.descripcion||'')});
+    }));
+  return items;
+}
+const pnDeudaTCHasta=(items,dia)=>items.filter(t=>t.dia<=dia).reduce((s,t)=>s+t.monto,0);
 function renderPanelCash(yr,mi,ef,fin,p){
   const nota=document.getElementById('pn-n-cash');
   const ini=saldoInicialMes(yr,mi);
   if(ini==null||ef==null){if(nota)nota.textContent='Sin datos del mes.';return;}
   const hoyD=new Date().getDate(), dm=new Date(yr,mi+1,0).getDate();
+  // Por día: lo que entró, lo gastado en efectivo, lo que se fue a ahorro o inversión
+  // (no es gasto) y lo gastado con tarjeta (aún no sale del banco).
   const neto=new Array(dm+1).fill(0), det=Array.from({length:dm+1},()=>[]);
+  const dIng=new Array(dm+1).fill(0), dGas=new Array(dm+1).fill(0), dAho=new Array(dm+1).fill(0), dTC=new Array(dm+1).fill(0);
   (db.movimientos||[]).forEach(m=>{
     const d=parseLocalDate(m.fecha);
     if(d.getFullYear()!==yr||d.getMonth()!==mi)return;
     const dia=Math.min(d.getDate(),hoyD); // fecha futura: cuenta hoy, como en efectivoHoy
     const v=m.tipo==='ingreso'?m.monto:-m.monto;
-    neto[dia]+=v;det[dia].push((v>0?'+':'−')+fm(v)+' '+(m.descripcion||m.categoria||'').slice(0,26));
+    neto[dia]+=v;
+    if(m.tipo==='ingreso')dIng[dia]+=m.monto;
+    else if(esFlujoInv(m)||CAT_AHO.includes(m.categoria))dAho[dia]+=m.monto;
+    else dGas[dia]+=m.monto;
+    det[dia].push((v>0?'  + ':'  − ')+fm(v)+'  '+(m.descripcion||m.categoria||'').slice(0,26));
   });
   const ahoP=totalAhorrosPendientes(yr,mi);
-  if(ahoP>0){neto[1]-=ahoP;det[1].push('−'+fm(ahoP)+' ahorro automático pendiente de registrar');}
+  if(ahoP>0){neto[1]-=ahoP;dAho[1]+=ahoP;det[1].push('  − '+fm(ahoP)+'  ahorro automático (falta registrarlo)');}
   const tc=getTCEstado(yr,mi), rest=dm-hoyD, labels=[],real=[],proy=[],et=[];
-  // Tarjeta: los consumos del estado que se paga este mes, en su día real. Lo que se
-  // compró antes de empezar el mes ya es deuda el día 1. Así se ve cómo cada consumo
-  // reduce lo que de verdad te queda, aunque el banco lo cobre al pagar la tarjeta.
-  const deuda=new Array(dm+1).fill(0);
-  const estTC=(db.tcPagos||[]).filter(x=>x.periodoImport&&x.periodoImport.anyo===yr&&x.periodoImport.mes===MN[mi]);
-  estTC.forEach(x=>(x.detalle||[]).forEach(t=>{
-    const f=parseLocalDate(t.fecha);
-    const dia=(f.getFullYear()<yr||(f.getFullYear()===yr&&f.getMonth()<mi))?1:Math.min(f.getDate(),dm);
-    deuda[dia]+=t.monto||0;
-    det[dia].push('💳 −'+fm(t.monto||0)+' '+String(t.descripcion||'').slice(0,24));
-  }));
+  const tcItems=pnTCDelMes(yr,mi), deuda=new Array(dm+1).fill(0);
+  let tcAntes=0;
+  tcItems.forEach(t=>{
+    deuda[t.dia]+=t.monto;
+    if(t.antes){tcAntes+=t.monto;return;}
+    dTC[t.dia]+=t.monto;
+    det[t.dia].push('  💳 − '+fm(t.monto)+'  '+t.desc.slice(0,24));
+  });
   for(let d=1;d<=dm;d++)deuda[d]+=deuda[d-1];
-  const hayTC=estTC.length>0&&tc>0;
+  const hayTC=tcItems.length>0&&tc>0;
   const neta=[];
   let run=ini;
   for(let d=1;d<=dm;d++){
@@ -3594,26 +3557,82 @@ function renderPanelCash(yr,mi,ef,fin,p){
       proy.push(d===dm?fin:ef-p.variablesProyectadas*(d-hoyD)/Math.max(1,rest));
       const n0=ef-deuda[hoyD];neta.push(d===dm?fin:n0+(fin-n0)*(d-hoyD)/Math.max(1,rest));}
   }
-  if(tc>0)det[dm].push('−'+fm(tc)+' pago de la tarjeta (estado del mes)');
+  // Resumen del día, arriba del detalle
+  const resumen=i=>{
+    if(i>hoyD){
+      const r=['Estimado: ~'+fm(p.variablesProyectadas/Math.max(1,rest))+' de gasto variable por día'];
+      if(i===dm&&tc>0)r.push('Pago de la tarjeta (estado del mes): '+fm(tc));
+      return r;
+    }
+    const g=dGas[i]+dTC[i], r=['Gastaste: '+fm(g)];
+    if(dTC[i]>0.005)r.push('   de eso '+fm(dTC[i])+' con tarjeta (aún por pagar)');
+    if(dIng[i]>0.005)r.push('Ingresó: '+fm(dIng[i]));
+    if(dAho[i]>0.005)r.push('A ahorro o inversión: '+fm(dAho[i])+' (no es gasto)');
+    if(i===1&&tcAntes>0.005)r.push('Tarjeta de compras anteriores al mes: '+fm(tcAntes)+' por pagar');
+    return r;
+  };
   const span=Math.max(...real.filter(v=>v!=null),fin,ini)-Math.min(...real.filter(v=>v!=null),fin,ini);
   et.min=Math.max(15,span*0.04); // solo se rotulan los movimientos que mueven la línea
+  const L_BANCO='Efectivo en el banco', L_EST='Efectivo estimado (con los gastos que faltan)', L_TC='Lo que te queda si pagas la tarjeta';
   pnChart('pn-c-cash',{type:'line',data:{labels,datasets:[
-    {label:'Cash real',data:real,borderColor:PN_COL.cash,backgroundColor:'rgba(168,213,181,.10)',fill:true,borderWidth:2,stepped:false,tension:0,
+    {label:L_BANCO,data:real,borderColor:PN_COL.cash,backgroundColor:'rgba(168,213,181,.10)',fill:true,borderWidth:2,stepped:false,tension:0,
       pointRadius:real.map((v,i)=>v!=null&&neto[i+1]?3:0),pointBackgroundColor:real.map((v,i)=>neto[i+1]>0?'#7ee2a8':'#f4a29a'),pointBorderWidth:0,pointHoverRadius:6},
-    {label:'Proyección (egresos que faltan)',data:proy,borderColor:PN_COL.cash,borderDash:[5,4],borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:0,fill:false},
-  ].concat(hayTC?[{label:'💳 Descontando la tarjeta',data:neta,borderColor:PN_COL.malo,borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:0,fill:false,
+    {label:L_EST,data:proy,borderColor:PN_COL.cash,borderDash:[5,4],borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:0,fill:false},
+  ].concat(hayTC?[{label:L_TC,data:neta,borderColor:PN_COL.malo,borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:0,fill:false,
     segment:{borderDash:c=>c.p0DataIndex>=hoyD-1?[5,4]:undefined}}]:[])},plugins:[pnEtiquetas],options:pnOpts({plugins:Object.assign(pnOpts().plugins,{pnEtiquetas:et,
-    tooltip:Object.assign({},pnOpts().plugins.tooltip,{callbacks:{
-      label:c=>c.raw==null||(c.datasetIndex===1&&c.dataIndex<hoyD-1)?null:' '+c.dataset.label+': '+pnFs(c.raw),
-      title:items=>items[0].label,
-      afterBody:items=>{const i=items[0].dataIndex+1;return det[i].slice(0,6).concat(det[i].length>6?['… y '+(det[i].length-6)+' más']:[]);}}})})})});
-  if(nota)nota.innerHTML=`Empezaste el mes con <strong>${pnFs(ini)}</strong> y hoy tienes <strong>${pnFs(ef)}</strong> en el banco`+
-    (hayTC?`; descontando lo que ya debes en la tarjeta (${fm(deuda[hoyD])}), te quedan <strong>${pnFs(ef-deuda[hoyD])}</strong>. `:'. ')+
-    `Egresos proyectados del mes: <strong>${fm(p.egrProyectado)}</strong> (faltan ~${fm(p.variablesProyectadas)} de gasto variable`+(tc>0?` y la tarjeta, ${fm(tc)}`:`; la tarjeta del mes aún no está cargada`)+`). `+
-    `Cierras el mes con <strong>${pnFs(fin)}</strong>. Toca un punto para ver los movimientos del día (💳 = consumo con tarjeta).`;
+    tooltip:Object.assign({},pnOpts().plugins.tooltip,{bodyFont:{size:window.innerWidth<500?11:12},callbacks:{
+      title:items=>items[0].label+(items[0].dataIndex+1>hoyD?' · estimado':items[0].dataIndex+1===hoyD?' · hoy':''),
+      label:c=>{
+        if(c.raw==null)return null;
+        const fut=c.dataIndex+1>hoyD;
+        if(c.datasetIndex===0)return ' 🏦 Efectivo en el banco al cierre: '+pnFs(c.raw);
+        if(c.datasetIndex===1)return fut?' 🏦 Efectivo estimado al cierre: '+pnFs(c.raw):null;
+        return (c.dataIndex+1<hoyD?' 💳 Restando lo que debías en tarjeta: ':' 💳 Si pagas la tarjeta, te queda: ')+pnFs(c.raw);
+      },
+      afterBody:items=>{const i=items[0].dataIndex+1, d=det[i];
+        return ['',...resumen(i)].concat(d.length?['','Movimientos:'].concat(d.slice(0,4)).concat(d.length>4?['  … y '+(d.length-4)+' más']:[]):[]);}}})})})});
+  const dHoy=deuda[hoyD];
+  if(nota)nota.innerHTML=`Hoy tienes <strong>${pnFs(ef)}</strong> en el banco.`+
+    (hayTC?` En la tarjeta debes <strong>${fm(dHoy)}</strong>: si la pagas hoy, te quedan <strong>${pnFs(ef-dHoy)}</strong>.`:` El estado de la tarjeta de este mes aún no está cargado.`)+
+    `<br>Con los gastos que faltan (~${fm(p.variablesProyectadas)})`+(tc>0?` y el pago de la tarjeta`:``)+`, cierras el mes con <strong>${pnFs(fin)}</strong>.`+
+    `<div style="font-size:10px;color:var(--tx3);margin-top:4px;">Toca un punto para ver cuánto gastaste ese día. 💳 = con tarjeta: aún no sale del banco; se paga con el estado de cuenta.</div>`;
 }
 
-// ── 2. Ingreso pasivo contra gastos fijos y gasto típico ──
+// ── 2a. Tu dinero hoy: cuánto hay en cada lugar y cuánto gana por día y por mes ──
+// Mismos capitales y tasas que la proyección (pnCartera/pnTasas/pnProyectar, mes 0):
+// ganado = capital de los lotes activos × rendimiento real de los lotes vendidos;
+// plazo fijo y metas = saldo × su tasa. El efectivo del banco no gana nada.
+function pnDistribucion(ef){
+  const T=pnTasas(), out=[];
+  const gan=(db.inv.ganado||[]).filter(i=>!i.ventaReal).reduce((s,i)=>s+(i.cap||0),0);
+  if(gan>0.5)out.push({k:'gan',ico:'🐄',nom:'Ganado',v:gan,mes:gan*T.gan,col:PN_COL.gan,
+    nota:'rinde '+(T.gan*100).toFixed(2)+' % al mes ('+(T.ganN?'tus lotes vendidos':'tasa del lote')+')'});
+  const pfs=db.inv.plazo||[], pf=pfs.reduce((s,i)=>s+(i.cap||0),0);
+  if(pf>0.5)out.push({k:'pf',ico:'🏦',nom:'Plazo fijo',v:pf,mes:pfs.reduce((s,i)=>s+(i.cap||0)*(i.tasaA||0)/1200,0),col:PN_COL.pf,
+    nota:pfs.length===1?(pfs[0].tasaA||0).toFixed(2)+' % al año':pfs.length+' pólizas'});
+  const metas=(db.inv.metas||[]).map(i=>({i,sal:pnSaldoMeta(i),em:/emergencia/i.test((i.nombre||'')+' '+(i.desc||''))}));
+  const grupo=(lst,k,ico,nom,col)=>{const v=lst.reduce((s,x)=>s+x.sal,0);if(v>0.5)out.push({k,ico,nom,v,col,
+    mes:lst.reduce((s,x)=>s+x.sal*(x.i.tasaA||0)/1200,0),
+    nota:(()=>{const c=lst.filter(x=>x.sal>0.5);return c.length===1?(c[0].i.tasaA||0).toFixed(2)+' % al año':c.map(x=>x.i.nombre||x.i.desc).join(' · ');})()});};
+  grupo(metas.filter(x=>x.em),'emerg','🛟','Fondo de emergencia',PN_COL.base);
+  grupo(metas.filter(x=>!x.em),'meta','🎯','Metas de ahorro',PN_COL.meta);
+  if(ef!=null&&ef>0.5)out.push({k:'ef',ico:'💵',nom:'Efectivo en el banco',v:ef,mes:0,col:PN_COL.cash,nota:'disponible para el día a día'});
+  const tot=out.reduce((s,x)=>s+x.v,0);
+  out.forEach(x=>x.pct=tot>0?x.v/tot*100:0);
+  return {items:out,tot,mes:out.reduce((s,x)=>s+x.mes,0)};
+}
+function renderPanelDistribucion(ef){
+  const el=document.getElementById('pn-dist');if(!el)return;
+  const D=pnDistribucion(ef);
+  if(!D.items.length){el.innerHTML='';return;}
+  const gan=x=>x.mes>0.005?`<div class="g">+${fm(x.mes/PN_DIAS_MES)} por día<br>+${fm(x.mes)} al mes</div>`:`<div class="g cero">no gana intereses</div>`;
+  el.innerHTML=`<div class="d tot"><div class="l">💰 Tu dinero hoy</div><div class="v">${fm(D.tot)}</div>`+
+    `<div class="g">te gana +${fm(D.mes/PN_DIAS_MES)} por día · +${fm(D.mes)} al mes</div></div>`+
+    `<div class="pn-dist-g">`+D.items.map(x=>`<div class="d" style="--dc:${x.col}"><div class="l">${x.ico} ${x.nom}</div><div class="v">${fm(x.v)}</div>`+
+      `<div class="p">${x.pct.toFixed(0)} % de tu dinero${x.nota?' · '+esc(x.nota):''}</div>${gan(x)}</div>`).join('')+`</div>`;
+}
+
+// ── 2b. Ingreso pasivo contra gastos fijos y gasto típico ──
 function renderPanelPasivo(base,F){
   const tip=pnGastoTipico(), rows=base.slice(0,_pnHz+1), labels=rows.map(r=>pnMesLbl(r.k));
   const ds=(lbl,key,col)=>({label:lbl,data:rows.map(r=>r[key]),borderColor:col,backgroundColor:col+'88',fill:true,stack:'p',borderWidth:1.5,pointRadius:0,pointHoverRadius:4,tension:.2});
@@ -3625,15 +3644,14 @@ function renderPanelPasivo(base,F){
   const T=pnTasas(), r0=base[0], kF=pnCruce(base,F.mediana), kT=pnCruce(base,tip);
   const kSin=pnCruce(pnProyectar(600,null,{reparto:false}),tip);
   const nota=document.getElementById('pn-n-pasivo');
-  if(nota)nota.innerHTML=`Hoy tu capital gana <strong>${fm(r0.pas)}</strong> al mes (ganado ${fm(r0.pGan)}, plazo fijo ${fm(r0.pPF)}, metas ${fm(r0.pMeta)}).<br>`+
-    `🏠 Cubrir tus gastos fijos (${fm(F.mediana)}/mes${F.cats.length?': '+F.cats.join(' · '):''}): <strong>${kF===0?'✅ ya los cubre':pnCuando(kF)}</strong>.<br>`+
-    `🛒 Cubrir tu gasto total típico (${fm(tip)}/mes, con tarjeta, sin ahorro) — libertad financiera: <strong>${pnCuando(kT)}</strong>`+
-    (kSin!==kT?` (si dejaras todo en las metas: ${pnCuando(kSin)})`:'')+`.<br>`+
-    `🔄 Cada meta, al vencer, se reparte como en la recomendación: fondo de emergencia, luego ganado hasta el tope del perfil y el resto a plazo fijo; la meta sigue con su aporte.`+
-    `<div style="font-size:10px;color:var(--tx3);margin-top:4px;">Mediana de tus últimos ${F.meses} meses cerrados: lo que dejó de repetirse no cuenta. Tasas: ganado ${(T.gan*100).toFixed(2)} %/mes (${T.ganN} lote${T.ganN===1?'':'s'} vendido${T.ganN===1?'':'s'}) · mejor PF ${T.pfA.toFixed(2)} % · meta ${T.metaA.toFixed(2)} %.</div>`;
+  if(nota)nota.innerHTML=`El área de colores es lo que tu dinero gana cada mes, y cómo crece si reinviertes.<br>`+
+    `🏠 Tu ingreso pasivo paga tus gastos fijos (${fm(F.mediana)}/mes): <strong>${kF===0?'✅ ya los cubre':pnCuando(kF)}</strong>.<br>`+
+    `🛒 Paga todo tu gasto típico (${fm(tip)}/mes, con tarjeta, sin ahorro): <strong>${pnCuando(kT)}</strong>`+
+    (kSin!==kT?` (si las metas no se reinvirtieran al vencer: ${pnCuando(kSin)})`:'')+`.`+
+    `<div style="font-size:10px;color:var(--tx3);margin-top:4px;">Supuesto: cada meta, al vencer, va primero al fondo de emergencia, luego a ganado hasta el tope del perfil y el resto a plazo fijo. Gastos: mediana de tus últimos ${F.meses} meses cerrados${F.cats.length?' ('+F.cats.join(' · ')+')':''}. Tasas: ganado ${(T.gan*100).toFixed(2)} %/mes (${T.ganN} lote${T.ganN===1?'':'s'} vendido${T.ganN===1?'':'s'}) · mejor PF ${T.pfA.toFixed(2)} % · meta ${T.metaA.toFixed(2)} %.</div>`;
 }
 
-// ── 3. ¿Qué hago con este dinero? Tres caminos en una gráfica + recomendación ──
+// ── Reparto recomendado del dinero que se libere (lo usa el portafolio) ──
 function pnRecomendar(A,k0){
   const C=pnCartera(), tip=pnGastoTipico();
   const objEmerg=PN_MESES_EMERG*tip, faltaE=Math.max(0,objEmerg-C.emerg);
@@ -3643,48 +3661,6 @@ function pnRecomendar(A,k0){
   const g=Math.min(R,room), p=R-g;
   return {e,g,p,perfil,objEmerg,faltaE,C,pctGanDesp:totDesp>0?(C.gan+g)/totDesp*100:0};
 }
-function pnCrece(A,mezcla,n,T,malo){
-  // mezcla {g,p,m} en $; valor tras n meses. «malo»: el ganado pierde 25 % y no rinde ese año.
-  const gv=malo?mezcla.g*(1-PN_PERDIDA_GANADO):mezcla.g*Math.pow(1+T.gan,n);
-  return gv+mezcla.p*Math.pow(1+T.pfA/1200,n)+mezcla.m*Math.pow(1+T.metaA/1200,n);
-}
-function renderPanelDecision(){
-  const ev=pnEventos(), chips=document.getElementById('pn-d-chips');
-  const manual=parseFloat((document.getElementById('pn-d-monto')||{}).value)||0;
-  if(!_pnEvento||(_pnEvento!=='manual'&&!ev.find(e=>e.id===_pnEvento)))_pnEvento=ev.length?ev[0].id:'manual';
-  if(chips)chips.innerHTML=ev.map(e=>`<button class="${_pnEvento===e.id?'act':''}" onclick="_pnEvento='${e.id}';renderPanelDecision()">${e.ico} ${esc(e.nom)}<br><span>${fm(e.monto)}${e.est?' (est.)':''} · ${pnMesLargo(e.k)}</span></button>`).join('')+
-    `<button class="${_pnEvento==='manual'?'act':''}" onclick="_pnEvento='manual';renderPanelDecision()">✍️ Otro monto<br><span>${manual>0?fm(manual):'un cobro, un bono…'}</span></button>`;
-  const man=document.getElementById('pn-d-manual');if(man)man.style.display=_pnEvento==='manual'?'grid':'none';
-  const sel=_pnEvento==='manual'?{nom:'Este dinero',monto:manual,k:parseInt((document.getElementById('pn-d-cuando')||{}).value)||0}:ev.find(e=>e.id===_pnEvento);
-  const cu=document.getElementById('pn-d-cuando');
-  if(cu&&!cu.options.length)cu.innerHTML=Array.from({length:13},(_,k)=>`<option value="${k}">${k===0?'Este mes':pnMesLargo(k)}</option>`).join('');
-  const nota=document.getElementById('pn-n-dec');
-  if(!sel||!(sel.monto>0)){if(nota)nota.innerHTML='Escribe un monto para comparar.';if(_pnCharts['pn-c-dec']){_pnCharts['pn-c-dec'].destroy();delete _pnCharts['pn-c-dec'];}return;}
-  const A=sel.monto, k0=sel.k, T=pnTasas(), Rc=pnRecomendar(A,k0), H=24;
-  const opciones=[
-    {lbl:'🐄 Todo a ganado',col:PN_COL.gan,mez:{g:A,p:0,m:0}},
-    {lbl:'🏦 Todo a plazo fijo',col:PN_COL.pf,mez:{g:0,p:A,m:0}},
-    {lbl:'⭐ Recomendado',col:PN_COL.sim,mez:{g:Rc.g,p:Rc.p,m:Rc.e},w:3},
-  ];
-  const labels=Array.from({length:H+1},(_,n)=>pnMesLbl(k0+n));
-  const ds=opciones.map(o=>({label:o.lbl,data:labels.map((_,n)=>pnCrece(A,o.mez,n,T)-A),borderColor:o.col,borderWidth:o.w||2,pointRadius:0,pointHoverRadius:4,fill:false,tension:.2}));
-  ds.push({label:'🐄 Ganado en un mal año (−25 %)',data:labels.map((_,n)=>n===12?pnCrece(A,{g:A,p:0,m:0},n,T,true)-A:null),borderColor:PN_COL.malo,backgroundColor:PN_COL.malo,showLine:false,pointRadius:6,pointHoverRadius:8,pointStyle:'triangle',rotation:180,fill:false});
-  if(typeof Chart!=='undefined')pnChart('pn-c-dec',{type:'line',data:{labels,datasets:ds},options:pnOpts()});
-  const g12=o=>pnCrece(A,o.mez,12,T)-A, g24=o=>pnCrece(A,o.mez,24,T)-A;
-  const malo12=pnCrece(A,{g:A,p:0,m:0},12,T,true)-A;
-  const partes=[];
-  if(Rc.e>0.5)partes.push(`<strong>${fm(Rc.e)}</strong> a tu fondo de emergencia (meta: ${PN_MESES_EMERG} meses de gasto típico = ${fm(Rc.objEmerg)}; hoy tienes ${fm(Rc.C.emerg)})`);
-  if(Rc.g>0.5)partes.push(`<strong>${fm(Rc.g)}</strong> a ganado`);
-  if(Rc.p>0.5)partes.push(`<strong>${fm(Rc.p)}</strong> a plazo fijo`);
-  if(nota)nota.innerHTML=`<div class="pn-reco">🤖 <strong>Mi recomendación</strong> para ${esc(sel.nom)} (${fm(A)}, ${pnMesLargo(k0)}): ${partes.join(', ')}. `+
-    `Así tu ganado queda en ${Rc.pctGanDesp.toFixed(0)} % del portafolio (perfil ${Rc.perfil.nom}).`+
-    (Rc.faltaE>0?` Primero va el colchón: sin él, una emergencia te obliga a sacar plata del ganado en mal momento.`:'')+`</div>`+
-    `<table class="pn-tab"><tr><th></th><th>Gana en 1 año</th><th>En 2 años</th><th>Riesgo</th></tr>`+
-    opciones.map(o=>`<tr><td><span class="pn-dot" style="background:${o.col}"></span>${o.lbl}</td><td>+${fm(g12(o))}</td><td>+${fm(g24(o))}</td><td>${o.mez.g>=A*0.99?'Alto':o.mez.g>0?'Medio':'Bajo'}</td></tr>`).join('')+
-    `</table><div style="font-size:10px;color:var(--tx3);margin-top:4px;">Si el ganado tiene un mal año (pierde 25 %), «todo a ganado» termina en ${pnFs(malo12)}. El plazo fijo no cambia.`+
-    (T.ganN<3?` Ojo: la tasa del ganado sale de ${T.ganN} lote${T.ganN===1?'':'s'} vendido${T.ganN===1?'':'s'}; con más ventas será más confiable.`:'')+`</div>`;
-}
-
 // ── 4. Portafolio: rendimiento contra riesgo, en la misma gráfica ──
 function renderPanelPortafolio(){
   const C=pnCartera(), T=pnTasas(), tot=C.tot;
@@ -3703,7 +3679,7 @@ function renderPanelPortafolio(){
     perfiles.map(x=>`<tr${x.id===reco.id?' class="pn-sel"':''}><td>${x.nom}</td><td>${(x.g*100).toFixed(0)}%</td><td>${(x.p*100).toFixed(0)}%</td><td>${(x.m*100).toFixed(0)}%</td><td>${pnFs(normal(x))}</td><td>${pnFs(malo(x))}</td></tr>`).join('')+`</table>`+
     `<div class="pn-reco">🤖 Para tu meta de la finca (unos ${Math.max(1,Math.round((pnLlegaMeta(pnProyectar(600))||0)/12))} años) te recomiendo el perfil <strong>${reco.nom}</strong>: ${reco.nota}. `+
     (Rc.faltaE>0?`Mientras tu fondo de emergencia no llegue a ${fm(Rc.objEmerg)} (hoy ${fm(Rc.C.emerg)}), mantente en Conservador. `:'')+
-    `Hoy tienes ${(actual.g*100).toFixed(0)} % en ganado; no muevas lo que está invertido: ajusta el reparto con el dinero que se libera (ver arriba).</div>`;
+    `Hoy tienes ${(actual.g*100).toFixed(0)} % en ganado; no muevas lo que está invertido: ajusta el reparto con el dinero que se vaya liberando (primero el fondo de emergencia, luego ganado hasta el tope del perfil y el resto a plazo fijo).</div>`;
 }
 function renderPie(ev,imp,deu,aho,pev,pimp,pdeu,paho){
   if(typeof Chart==='undefined'){
@@ -4679,433 +4655,11 @@ function setHistYear(y){
   renderHistorial();
 }
 
-// ════════════════════════════════════════
-//  ASESOR IA — MOTOR DE ANÁLISIS DINÁMICO
-// ════════════════════════════════════════
-
-let analisisActivo=3;
-
-// Auto-refresh del Asesor IA si está visible y en "Mes Actual" (n=3)
-function refreshAsesorSiActivo(){
-  const tabAsesor=document.getElementById('tab-asesor');
-  if(!tabAsesor||!tabAsesor.classList.contains('act')) return;
-  if(analisisActivo===3) showAnalisis(3);
-}
-
-function showAnalisis(n){
-  analisisActivo=n;
-  [2,3].forEach(i=>{
-    const b=document.getElementById('btn-anal-'+i);
-    if(b)b.className='btn '+(i===n?'btn-p':'btn-g');
-  });
-  const panel=document.getElementById('analisis-panel');
-  if(!panel)return;
-  if(n===3)panel.innerHTML=analisisMesCurso();
-  else panel.innerHTML=analisisEscenarios();
-}
-
-
-// ════════ ESCENARIOS ════════
-function analisisEscenarios(){
-  const capG=db.inv.ganado.filter(i=>!i.ventaReal).reduce((s,i)=>s+(i.cap||0),0);
-  const capP=db.inv.plazo.reduce((s,i)=>s+(i.cap||0),0);
-  const _aho=new Date();
-  let capM=0;
-  db.inv.metas.forEach(inv=>{
-    const fiD=new Date(inv.fi||today());
-    const mT=Math.max(1,Math.min(Math.round((_aho-fiD)/(1000*60*60*24*30.44)),inv.plazo||12));
-    const r=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,mT,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
-    capM+=r.saldo;
-  });
-  const saldo=calcSaldoAcum();
-  const base=capG+capP+capM+saldo;
-  const META=100000;
-  const tasa=0.07/12;
-  const r_cpn=0.065/12,r_gye=0.048/12;
-  const stagingCPN=800*((Math.pow(1+r_cpn,18)-1)/r_cpn);
-  const stagingGYE=300*((Math.pow(1+r_gye,18)-1)/r_gye);
-  const stagingTotal=Math.round(stagingCPN+stagingGYE);
-
-  function proyN(meses,aporte,ini,bonus,staging){
-    let s=ini,extr=staging;
-    for(let i=0;i<meses;i++){
-      s+=aporte;
-      if(bonus>0&&i>0&&i%12===0)s+=bonus;
-      if(extr>0&&i===18){s+=extr;extr=0;}
-      s*=(1+tasa);
-    }
-    return s;
-  }
-  function mMeta(aporte,ini,bonus,staging){
-    let s=ini,m=0,extr=staging;
-    while(s<META&&m<480){
-      s+=aporte;
-      if(bonus>0&&m>0&&m%12===0)s+=bonus;
-      if(extr>0&&m===18){s+=extr;extr=0;}
-      s*=(1+tasa);m++;
-    }
-    return m>=480?null:m;
-  }
-  function fmM(m){if(!m)return '&gt;40 años';if(m<12)return m+' meses';return Math.floor(m/12)+'a '+m%12+'m';}
-
-  // Aporte real = suma de los tramos vigentes de las metas (sin el recargo de la
-  // entidad, que no se recupera y por tanto no es patrimonio).
-  const _nowEsc=new Date();
-  const _apReal=(db.inv.metas||[]).reduce((t,inv)=>t+tramoVigente(inv,_nowEsc.getFullYear(),_nowEsc.getMonth()),0);
-  const escs=[
-    {nom:'🟠 Real',ap:_apReal,bonus:0,staging:0,color:'var(--gold)',nota:`${fm(_apReal)}/mes — aporte vigente de tus metas`},
-    {nom:'🟢 Optimista',ap:_apReal+495,bonus:0,staging:stagingTotal,color:'var(--ok)',nota:`${fm(_apReal)} + ~$495/mes del carro liberado + IC reinvertido`},
-  ];
-  const plazos=[12,24,60];
-  let rows='';
-  escs.forEach(e=>{
-    const vals=plazos.map(p=>fm(proyN(p,e.ap,base,e.bonus,e.staging)));
-    const mm=mMeta(e.ap,base,e.bonus,e.staging);
-    rows+='<tr>';
-    rows+='<td><strong style="color:'+e.color+';">'+e.nom+'</strong><div style="font-size:10px;color:var(--tx3);">'+e.nota+'</div></td>';
-    rows+='<td class="mono tr" style="color:'+e.color+';">'+fm(e.ap)+'</td>';
-    vals.forEach(v=>{rows+='<td class="mono tr" style="color:var(--tx2);">'+v+'</td>';});
-    rows+='<td class="mono tr" style="color:'+e.color+';font-weight:700;">'+fmM(mm)+'</td>';
-    rows+='</tr>';
-  });
-  return `
-  <div style="background:linear-gradient(135deg,rgba(15,32,20,.97),rgba(21,15,4,.9));border:1px solid var(--bd);border-radius:13px;padding:18px;margin-bottom:18px;">
-    <div style="font-family:'DM Serif Display',serif;font-size:16px;color:var(--gold);margin-bottom:6px;">Análisis de Escenarios — ¿Cuándo llegas a la finca?</div>
-    <p style="color:var(--tx2);font-size:13px;line-height:1.6;">Capital base: <strong style="color:var(--gold);">${fm(base)}</strong> &middot; Meta: <strong style="color:var(--ok);">$100,000</strong> &middot; Tasa portafolio: 7% anual &middot; IC staging dic 2027: <strong style="color:var(--ac5);">${fm(stagingTotal)}</strong></p>
-  </div>
-  <div style="overflow-x:auto;margin-bottom:16px;">
-  <table>
-    <thead><tr>
-      <th>Escenario</th><th class="tr">Ahorro/mes</th>
-      <th class="tr">1 año</th><th class="tr">2 años</th><th class="tr">5 años</th>
-      <th class="tr" style="color:var(--gold);">Meses &rarr; $100k</th>
-    </tr></thead>
-    <tbody>${rows}</tbody>
-  </table>
-  </div>
-  <div class="stl">📌 Puntos clave de cada etapa</div>
-  ${insCard('info','Dic 2027 — Capital IC staging disponible (~'+fm(stagingTotal)+')','El IC de CPN y GYE llega a su plazo. Evalúa: PF CPN al 7% (seguro) vs ganado al 10.8% (mayor rendimiento). La diferencia en retorno anual es ~$500.')}
-  ${insCard('warn','Décimo anual (~$2,000–$3,000)','Reinvertido en el portafolio cada año puede acelerar la meta entre 8 y 18 meses. Evita usarlo para gastos ordinarios.')}
-  ${insCard('info','Crédito agropecuario complementario','No necesitas los $100k en efectivo. Con $60k–$70k y buen historial, puedes calificar a crédito BanEcuador/CFN agropecuario para la diferencia (~9% anual preferencial).')}`;
-}
-
-
-
-// ── Helpers de análisis ──
+// Totales del mes en curso (los usa la alerta temprana del Dashboard)
 function getMesActual(){
   const now=new Date();
   return db.hist.find(x=>x.a===now.getFullYear()&&x.m===MN[now.getMonth()])||{ing:0,ev:0,imp:0,deu:0,aho:0};
 }
-// ════════════════════════════════════════
-//  FILTRO ESTADÍSTICO — elimina meses atípicos
-//  Método: IQR (rango intercuartílico). Un mes se considera
-//  atípico si alguna de sus variables está por encima de
-//  Q3 + 1.5*IQR o por debajo de Q1 - 1.5*IQR.
-//  Además se excluyen meses con ingresos extraordinarios
-//  (décimos de fin de año: octubre y diciembre con ingresos > 2x promedio simple).
-// ════════════════════════════════════════
-function getMesesNormales(){
-  // Todos los meses históricos con datos, excluyendo el mes en curso
-  const now=new Date();
-  const todos=db.hist.filter(h=>{
-    if(!(h.ing>0||h.ev>0))return false;
-    if(h.a===now.getFullYear()&&h.m===MN[now.getMonth()])return false; // excluir mes actual
-    return true;
-  });
-  if(todos.length<3)return todos; // pocos datos, devolver todos sin filtrar
-
-  // Calcular promedio simple de ingresos para referencia
-  const ingMedia=todos.reduce((s,h)=>s+(h.ing||0),0)/todos.length;
-  const ahoMedia=todos.reduce((s,h)=>s+(h.aho||0),0)/todos.length;
-
-  // Función IQR para un array de números
-  function iqrFilter(arr){
-    const sorted=[...arr].sort((a,b)=>a-b);
-    const q1=sorted[Math.floor(sorted.length*0.25)];
-    const q3=sorted[Math.floor(sorted.length*0.75)];
-    const iqr=q3-q1;
-    return {low:q1-1.5*iqr, high:q3+1.5*iqr};
-  }
-
-  const ings=todos.map(h=>h.ing||0);
-  const ahos=todos.map(h=>h.aho||0);
-  const deus=todos.map(h=>h.deu||0);
-  const ingBounds=iqrFilter(ings);
-  const ahoBounds=iqrFilter(ahos);
-  const deuBounds=iqrFilter(deus);
-
-  const normales=todos.filter(h=>{
-    const ing=h.ing||0,aho=h.aho||0,deu=h.deu||0;
-    // Excluir si ingresos están fuera de rango IQR
-    if(ing>ingBounds.high||ing<ingBounds.low)return false;
-    // Excluir si ahorros están fuera de rango IQR (meses con inversiones extraordinarias)
-    if(aho>ahoBounds.high)return false;
-    // Excluir si deudas están fuera de rango IQR
-    if(deu>deuBounds.high)return false;
-    return true;
-  });
-
-  // Si el filtro fue demasiado agresivo (quedan menos de 3 meses), relajar a solo ingresos
-  if(normales.length<3){
-    return todos.filter(h=>{
-      const ing=h.ing||0;
-      return ing<=ingBounds.high;
-    });
-  }
-  return normales;
-}
-
-function getPromHistorico(){
-  const meses=getMesesNormales();
-  if(!meses.length)return null;
-  const n=meses.length;
-  return {
-    ing:meses.reduce((s,h)=>s+(h.ing||0),0)/n,
-    ev:meses.reduce((s,h)=>s+(h.ev||0),0)/n,
-    imp:meses.reduce((s,h)=>s+(h.imp||0),0)/n,
-    deu:meses.reduce((s,h)=>s+(h.deu||0),0)/n,
-    aho:meses.reduce((s,h)=>s+(h.aho||0),0)/n,
-    n,
-    mesesUsados:meses.map(h=>h.m.substring(0,3)+' '+h.a)
-  };
-}
-
-function insCard(tipo,titulo,texto){
-  const cfg={ok:{cls:'ok',ico:'✅'},warn:{cls:'warn',ico:'⚠️'},bad:{cls:'bad',ico:'🔴'},info:{cls:'info',ico:'💡'}};
-  const c=cfg[tipo]||cfg.info;
-  const colores={ok:'var(--ok)',warn:'var(--warn)',bad:'var(--err)',info:'var(--ac)'};
-  return `<div class="ins"><div class="ii ${c.cls}">${c.ico}</div><div><div class="itl" style="color:${colores[tipo]}">${titulo}</div><div class="itx">${texto}</div></div></div>`;
-}
-function metricCard(label,val,sub,color='var(--ac)'){
-  return `<div class="card" style="--ca:${color};"><div class="cl">${label}</div><div class="cv mono" style="color:${color};">${val}</div><div class="cs">${sub}</div></div>`;
-}
-function regla4030(ing,ev,imp,deu,aho){
-  if(!ing)return '';
-  const pev=(ev/ing*100).toFixed(1),pdeu=(deu/ing*100).toFixed(1),paho=(aho/ing*100).toFixed(1);
-  const okEV=ev/ing<=0.42,okDEU=deu/ing<=0.32,okAHO=aho/ing>=0.28;
-  return `<div style="margin-top:12px;padding:12px;background:var(--sf2);border-radius:10px;">
-    <div style="font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;margin-bottom:8px;">Regla 40·30·30</div>
-    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;">
-      <span>${okEV?'✅':'⚠️'} Estilo Vida: <strong class="mono">${pev}%</strong> <span style="color:var(--tx3)">(meta ≤40%)</span></span>
-      <span>${okDEU?'✅':'⚠️'} Deudas: <strong class="mono">${pdeu}%</strong> <span style="color:var(--tx3)">(meta ≤30%)</span></span>
-      <span>${okAHO?'✅':'⚠️'} Ahorro: <strong class="mono">${paho}%</strong> <span style="color:var(--tx3)">(meta ≥30%)</span></span>
-    </div>
-  </div>`;
-}
-
-// ── ANÁLISIS 1: MES EN CURSO ──
-
-function analisisMesCurso(){
-  const now=new Date();
-  const mesNombre=MN[now.getMonth()]+' '+now.getFullYear();
-  const h=getMesActual();
-  const ing=h.ing||0,ev=h.ev||0,imp=h.imp||0,deu=h.deu||0,aho=h.aho||0;
-  const tc=getTCEstado(now.getFullYear(),now.getMonth()); // TC importada este mes
-  const egr=ev+imp+deu+aho; // sin TC (para 40-30-30)
-  const egrConTC=egr+tc;    // real
-  const dif=ing-egrConTC;
-  const pev=ing>0?(ev/ing*100):0;
-  const pimp=ing>0?(imp/ing*100):0;
-  const pdeu=ing>0?(deu/ing*100):0;
-  const paho=ing>0?(aho/ing*100):0;
-  const saldoActual=calcSaldoAcum();
-  const prom=getPromHistorico();
-
-  // ── SEMÁFORO DE SALUD FINANCIERA ──
-  let puntos=0;
-  if(ing>0) puntos++;
-  if(paho>=30) puntos+=2; else if(paho>=20) puntos++;
-  if(pdeu<=30) puntos+=2; else if(pdeu<=40) puntos++;
-  if(pev<=40) puntos+=2; else if(pev<=50) puntos++;
-  if(dif>=0) puntos+=2;
-  const salud = puntos>=8?'🟢 Excelente':puntos>=5?'🟡 Buena':puntos>=3?'🟠 Regular':'🔴 Atención';
-  const saludColor = puntos>=8?'var(--ok)':puntos>=5?'var(--gold)':puntos>=3?'var(--warn)':'var(--err)';
-  const saludDesc = puntos>=8?'Tu salud financiera este mes es excelente. Sigue así.':
-    puntos>=5?'Tu situación es buena pero hay aspectos a mejorar.':
-    puntos>=3?'Hay puntos importantes que requieren atención este mes.':
-    'Este mes necesita correcciones urgentes en tu gestión financiera.';
-
-  // ── DESGLOSE POR CATEGORÍA desde movimientos reales ──
-  const catDetalle={};
-  db.movimientos.forEach(m=>{
-    const d=parseLocalDate(m.fecha);
-    if(d.getFullYear()!==now.getFullYear()||d.getMonth()!==now.getMonth())return;
-    if(m.tipo!=='egreso'||esFlujoInv(m))return;
-    if(!catDetalle[m.categoria])catDetalle[m.categoria]=0;
-    catDetalle[m.categoria]+=m.monto;
-  });
-  const catOrdenadas=Object.entries(catDetalle).sort((a,b)=>b[1]-a[1]);
-
-  // ── COMPARATIVO VS MES ANTERIOR ──
-  function getMesAnterior(){
-    const now=new Date();
-    let year=now.getFullYear(), month=now.getMonth()-1;
-    if(month<0){month=11;year--;}
-    return db.hist.find(x=>x.a===year&&x.m===MN[month])||null;
-  }
-  function compVsMesAnt(actual, campo, label){
-    const ant=getMesAnterior();
-    if(!ant||!ant[campo]||!actual)return '';
-    const valAnt=ant[campo]||0;
-    if(valAnt===0)return '';
-    const diff=actual-valAnt;
-    const pct=Math.abs(diff/valAnt*100).toFixed(0);
-    if(diff>0) return `<span style="color:var(--err);font-size:11px;">▲ ${pct}% vs mes anterior (${fm(valAnt)})</span>`;
-    if(diff<0) return `<span style="color:var(--ok);font-size:11px;">▼ ${pct}% vs mes anterior (${fm(valAnt)})</span>`;
-    return `<span style="color:var(--tx3);font-size:11px;">= igual que mes anterior</span>`;
-  }
-
-  // ── PROYECCIÓN AL CIERRE DEL MES ──
-  const diasMes=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
-  const diaActual=now.getDate();
-  const diasRestantes=diasMes-diaActual;
-  const ritmoEgr=diaActual>0?egrConTC/diaActual:0;
-  const proyData=calcProyeccion();
-  const egrProyectado=proyData.egrProyectado;
-  const difProyectada=ing-egrProyectado;
-
-  // Cash Real Post-TC — igual que dashboard
-  const _inicioIA=new Date(INICIO_TRACKING.a,MN.indexOf(INICIO_TRACKING.m),1);
-  const _miIA=now.getMonth(), _yrIA=now.getFullYear();
-  const _esMIIA=new Date(_yrIA,_miIA,1).getTime()===_inicioIA.getTime();
-  let _carryIA;
-  if(_esMIIA){_carryIA=db.saldoInicial||0;}
-  else{
-    const _pMiIA=_miIA===0?11:_miIA-1,_pYrIA=_miIA===0?_yrIA-1:_yrIA;
-    const _pRawIA=calcSaldoHastaMes(_pYrIA,MN[_pMiIA]);
-    const _pTcAjIA=_pRawIA!==null?getTCEstado(_pYrIA,_pMiIA)-getTCMes(_pYrIA,_pMiIA):0;
-    _carryIA=_pRawIA!==null?_pRawIA-_pTcAjIA:(db.saldoInicial||0);
-  }
-  const _varProyIA=calcProyeccion().variablesProyectadas;
-  const cashFinMesSinTCIA=_carryIA+(ing-egr)-_varProyIA;
-  const cashPostTC=cashFinMesSinTCIA-tc;
-
-  // ── ALERTAS DINÁMICAS ──
-  // Portafolio total a hoy (ganado: cap sin utilidad; PF+IC: interés acumulado a hoy)
-  const now_ia=new Date();
-  const _capG=(db.inv.ganado||[]).filter(i=>!i.ventaReal||i.ventaReal===0).reduce((s,i)=>s+(i.cap||0),0);
-  const _capPF=(db.inv.plazo||[]).reduce((s,i)=>s+(i.cap||0),0);
-  const _utilPF=(db.inv.plazo||[]).reduce((s,i)=>{
-    if(!i.fi)return s;
-    const m=Math.min(Math.max(0,(now_ia-parseLocalDate(i.fi))/2592000000),i.plazo||0);
-    return s+(i.cap||0)*((i.tasaA||0)/100/12)*m;
-  },0);
-  let _capM=0,_utilM=0;
-  (db.inv.metas||[]).forEach(inv=>{
-    const res=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,
-      Math.min(inv.plazo||12,getMesesHastaHoy(inv.fi)),inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
-    _capM+=res.capitalReal||0;
-    _utilM+=(res.saldo||0)-(res.capitalReal||0);
-  });
-  const _totalPort=_capG+_capPF+_utilPF+_capM+_utilM;
-  let alertas='';
-
-  if(ing===0){
-    return `<div style="text-align:center;padding:40px;color:var(--tx3);">
-      <div style="font-size:40px;margin-bottom:12px;">📝</div>
-      <div style="font-size:15px;font-weight:600;margin-bottom:8px;">Sin datos registrados en ${mesNombre}</div>
-      <div style="font-size:13px;">Ve a la pestaña <strong style="color:var(--ac)">Registro</strong> e ingresa tus ingresos y egresos del mes.</div>
-    </div>`;
-  }
-
-  // TC importada
-  if(tc>0){
-    alertas+=insCard('bad',`💳 TC BG: ${fm(tc)} comprometida en ${mesNombre}`,
-      `Este monto sale de tu cuenta el próximo mes. Ya está descontado de tu diferencia real. ${ing>0?'Representa el '+(tc/ing*100).toFixed(1)+'% de tus ingresos.':''}`);
-  }
-
-  // Ahorro
-  if(paho>=30) alertas+=insCard('ok',`✅ Ahorro en meta — ${paho.toFixed(1)}% (${fm(aho)})`,
-    `Meta: ≥30% = ${fm(ing*0.3)}. Llevas ${fm(aho)} — superando la meta por ${fm(aho-ing*0.3)}. ${compVsMesAnt(aho,'aho','ahorro')}`);
-  else if(aho>0) alertas+=insCard('warn',`⚠️ Ahorro bajo — ${paho.toFixed(1)}% (${fm(aho)})`,
-    `Meta: ${fm(ing*0.3)} (30%). Te faltan <strong>${fm(ing*0.3-aho)}</strong> para alcanzar la meta. ${compVsMesAnt(aho,'aho','ahorro')}`);
-  else alertas+=insCard('bad','🔴 Sin ahorros registrados',`Destina al menos ${fm(ing*0.3)} (30%) al ahorro este mes.`);
-
-  // Deudas
-  if(deu>0){
-    if(pdeu<=30) alertas+=insCard('ok',`✅ Deudas controladas — ${pdeu.toFixed(1)}% (${fm(deu)})`,
-      `Dentro del límite del 30% = ${fm(ing*0.3)}. ${compVsMesAnt(deu,'deu','deudas')}`);
-    else alertas+=insCard('warn',`⚠️ Deudas elevadas — ${pdeu.toFixed(1)}% (${fm(deu)})`,
-      `Límite recomendado: ${fm(ing*0.3)} (30%). Exceso: <strong>${fm(deu-ing*0.3)}</strong>. ${compVsMesAnt(deu,'deu','deudas')}`);
-  }
-
-  // Estilo de vida
-  if(ev>0){
-    if(pev<=40) alertas+=insCard('ok',`✅ Estilo de vida OK — ${pev.toFixed(1)}% (${fm(ev)})`,
-      `Dentro del 40% = ${fm(ing*0.4)}. ${compVsMesAnt(ev,'ev','estilo vida')}`);
-    else alertas+=insCard('bad',`🔴 Estilo de vida elevado — ${pev.toFixed(1)}% (${fm(ev)})`,
-      `Límite: ${fm(ing*0.4)} (40%). Exceso: <strong>${fm(ev-ing*0.4)}</strong>. ${compVsMesAnt(ev,'ev','estilo vida')}`);
-  } else {
-    alertas+=insCard('warn','⚠️ Sin gastos de vida registrados',`Registra alimentación, transporte, salud y otros gastos cotidianos para un análisis completo.`);
-  }
-
-  // Resultado
-  if(dif<0) alertas+=insCard('bad',`🔴 Mes en déficit — ${fm(Math.abs(dif))}`,
-    `Los egresos totales (incl. TC) superan los ingresos. Este déficit se descontará de tu saldo disponible acumulado.`);
-
-  // Categoría más alta
-  if(catOrdenadas.length>0){
-    const [topCat,topVal]=catOrdenadas[0];
-    if(ing>0) alertas+=insCard('info',`📊 Mayor gasto: ${topCat} — ${fm(topVal)} (${(topVal/ing*100).toFixed(1)}%)`,
-      `Es tu categoría de mayor gasto este mes. ${catOrdenadas.length>1?'Le sigue '+catOrdenadas[1][0]+' con '+fm(catOrdenadas[1][1])+'.':('' )}`);
-  }
-
-  // Tabla desglose por categoría
-  const tablaCateg=''; // movido al Dashboard → Análisis Estilo de Vida (comparación vs mes anterior)
-
-  return `
-  <!-- SEMÁFORO -->
-  <div style="background:linear-gradient(135deg,var(--bg),var(--sf2));border:1px solid var(--bd);border-radius:13px;padding:18px;margin-bottom:16px;position:relative;overflow:hidden;">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-      <div style="font-family:'DM Serif Display',serif;font-size:16px;color:var(--ac);">Diagnóstico — ${mesNombre}</div>
-      <div style="font-size:18px;font-weight:700;color:${saludColor};">${salud}</div>
-    </div>
-    <p style="color:var(--tx2);line-height:1.6;font-size:13px;">${saludDesc} Llevas <strong style="color:var(--ok)">${fm(ing)}</strong> en ingresos y <strong style="color:var(--err)">${fm(egrConTC)}</strong> en egresos${tc>0?` (incl. TC ${fm(tc)})`:''}. Resultado: <strong style="color:${dif>=0?'var(--ok)':'var(--err)'}">${fm(dif)}</strong>.</p>
-    ${regla4030(ing,ev,imp,deu,aho)}
-  </div>
-
-  <div class="g4" style="margin-bottom:16px;">
-    ${metricCard('Ingresos del Mes',fm(ing),'Total registrado','#4fd1c5')}
-    ${metricCard('Total Egresos',fm(egrConTC),tc>0?`Incl. TC ${fm(tc)}`:'4 categorías','#fc8181')}
-    ${metricCard('Diferencia',fm(dif),dif>=0?'✅ Positivo':'❌ Negativo',dif>=0?'#68d391':'#fc8181')}
-    ${metricCard('📊 Portafolio Total',fm(_totalPort),`Cap: ${fm(_capG+_capPF+_capM)} · Int: +${fm(_utilPF+_utilM)}`,'#ecc94b')}
-  </div>
-
-  <!-- PROYECCIÓN AL CIERRE -->
-  <div style="padding:12px 16px;background:rgba(159,122,234,.08);border:1px solid rgba(159,122,234,.2);border-radius:10px;margin-bottom:16px;font-size:13px;">
-    <div style="font-weight:700;color:var(--ac5);margin-bottom:6px;">🔮 Proyección al cierre de ${mesNombre} (día ${diaActual} de ${diasMes})</div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;">
-      <div><div style="font-size:10px;color:var(--tx3);margin-bottom:3px;">EGRESOS AL RITMO ACTUAL</div><div class="mono" style="color:var(--err);font-size:16px;">${fm(egrProyectado)}</div></div>
-      <div><div style="font-size:10px;color:var(--tx3);margin-bottom:3px;">💳 CASH REAL POST-TC</div><div class="mono" style="color:${cashPostTC>=0?'var(--ok)':'var(--err)'};font-size:16px;">${fm(cashPostTC)}</div></div>
-      <div><div style="font-size:10px;color:var(--tx3);margin-bottom:3px;">DÍAS RESTANTES</div><div class="mono" style="color:var(--ac5);font-size:16px;">${diasRestantes} días</div></div>
-    </div>
-    <div style="font-size:11px;color:var(--tx3);margin-top:8px;">
-      ${cashPostTC>=0?`✅ Si mantienes el ritmo actual, cerrarás el mes con <strong style="color:var(--ok)">${fm(cashPostTC)}</strong> disponible post-TC.`:
-      `⚠️ Al ritmo actual, el cash post-TC cerraría en <strong style="color:var(--err)">-${fm(Math.abs(cashPostTC))}</strong>. Reduce gastos en los próximos ${diasRestantes} días.`}
-    </div>
-  </div>
-
-  <!-- ALERTAS -->
-  <div class="stl">⚡ Alertas del Mes</div>
-  ${alertas}
-
-  <!-- DESGLOSE POR CATEGORÍA -->
-  ${tablaCateg}
-
-  <!-- RECOMENDACIÓN FINAL -->
-  <div style="padding:14px;background:var(--sf2);border-radius:10px;font-size:12px;color:var(--tx2);border-left:3px solid ${saludColor};">
-    <strong style="color:var(--tx);display:block;margin-bottom:6px;">💡 Recomendación del asesor — ${mesNombre}</strong>
-    ${puntos>=8?`Mes excelente. Mantén el ahorro de ${fm(aho)} y asegúrate de registrar todos los gastos restantes del mes. Al cierre, el sobrante de ${fm(dif)} se sumará a tu saldo acumulado.`:
-    puntos>=5?`Buen mes en general. Presta atención a ${paho<30?'aumentar el ahorro':'reducir los egresos de mayor categoría'}. Tienes ${diasRestantes} días para ajustar.`:
-    puntos>=3?`Mes regular. Enfócate en ${paho<30?'alcanzar la meta de ahorro del 30%':'reducir gastos no esenciales'}. Revisa la categoría de mayor gasto y evalúa qué puedes diferir.`:
-    `Mes en alerta. Los egresos están superando los parámetros saludables. Prioridad: no aumentar más deudas y reducir gastos de estilo de vida este mes.`}
-  </div>`;
-}
-
-
-
-
-
 
 const CAT_FIJOS=[
   'Pago de Carro','Ahorros CPN','Ahorros Banco Guayaquil','Otros Ahorros',
@@ -5605,7 +5159,7 @@ function renderPortafolio(){
   // Calcular valores actuales — TODO a HOY, con tasas reales de cada inversión
   const capGanado=db.inv.ganado.filter(i=>!i.ventaReal).reduce((s,i)=>s+(i.cap||0),0);
   const capPlazo=db.inv.plazo.reduce((s,i)=>s+(i.cap||0),0);
-  let capMetas=0, capMetasHoy=0, capMetasFin=0;
+  let capMetas=0, capMetasHoy=0;
   const _ahora=new Date();
   db.inv.metas.forEach(inv=>{
     // capitalReal A HOY (no a fin de plazo) → consistente con la ficha "IC Metas" superior
@@ -5613,8 +5167,6 @@ function renderPortafolio(){
     const resHoy=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,mHoy,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
     capMetas+=resHoy.capitalReal;   // capital aportado a hoy
     capMetasHoy+=resHoy.saldo;      // saldo (capital+interés) a hoy
-    const resFin=calcMetaConRetiros(inv.fi||today(),inv.aporte||0,inv.tasaA||0,inv.plazo||12,inv.retiros||[],inv.aportesExtra||[],inv.tramosAporte||[],inv.saldoReal);
-    capMetasFin+=resFin.saldo;      // saldo a fin de plazo (solo para el simulador)
   });
   const total=capGanado+capPlazo+capMetas;
 
@@ -5657,12 +5209,6 @@ function renderPortafolio(){
   const retOptMetas=metaM*tasaMetasAnual;
   const retOptTotal=retOptGanado+retOptPlazo+retOptMetas;
 
-  // Escenarios impacto pérdida ganado
-  const esc=[
-    {label:'Pérdida 25%',pct:25,perdida:capGanado*0.25},
-    {label:'Pérdida 50%',pct:50,perdida:capGanado*0.50},
-    {label:'Pérdida total',pct:100,perdida:capGanado},
-  ];
 
   function barra(pct,color,meta){
     const w=Math.min(pct,100);
@@ -5743,122 +5289,9 @@ function renderPortafolio(){
     </div>
   </div>
 
-  <!-- Tabla impacto pérdida ganado -->
-  <div class="card" style="--ca:var(--err);">
-    <div class="cl" style="margin-bottom:12px;">⚠️ Tabla de Riesgo — Impacto si el ganado pierde valor · Capital activo: ${fm(capGanado)}</div>
-    ${capGanado>0?`
-    <div style="overflow-x:auto;">
-    <table>
-      <thead><tr>
-        <th>Escenario</th>
-        <th class="tr">Pérdida</th>
-        <th class="tr">Capital restante</th>
-        <th class="tr">Impacto portafolio</th>
-        <th class="tr">Portafolio total</th>
-        <th class="tr">Retorno anual ajustado</th>
-      </tr></thead>
-      <tbody>
-        ${esc.map(e=>{
-          const capRest=capGanado-e.perdida;
-          const pctImpacto=total>0?(e.perdida/total*100):0;
-          const totRest=total-e.perdida;
-          const retAjustado=(capRest*0.009*12)+retPlazo+retMetas;
-          return `<tr>
-            <td><strong style="color:var(--err);">${e.label}</strong></td>
-            <td class="mono tr neg">-${fm(e.perdida)}</td>
-            <td class="mono tr">${fm(capRest)}</td>
-            <td class="mono tr neg">-${pctImpacto.toFixed(1)}%</td>
-            <td class="mono tr" style="color:var(--warn);">${fm(totRest)}</td>
-            <td class="mono tr" style="color:var(--ok);">${fm(retAjustado)}/año</td>
-          </tr>`;
-        }).join('')}
-        <tr class="trow">
-          <td>Sin ganado (100% PF+IC)</td>
-          <td class="mono tr neg">-${fm(capGanado)}</td>
-          <td class="mono tr">$0.00</td>
-          <td class="mono tr neg">-${total>0?(capGanado/total*100).toFixed(1):'0'}%</td>
-          <td class="mono tr" style="color:var(--gold);">${fm(capPlazo+capMetas)}</td>
-          <td class="mono tr pos">${fm(retPlazo+retMetas)}/año</td>
-        </tr>
-      </tbody>
-    </table>
-    </div>
-    <div style="margin-top:10px;font-size:11px;color:var(--tx3);padding:8px 10px;background:rgba(248,113,113,.06);border-radius:8px;border:1px solid rgba(248,113,113,.15);">
-      💡 <strong style="color:var(--warn);">Conclusión de riesgo:</strong> Un portafolio con 50% en Plazo Fijo y 30% en Metas IC sigue generando <strong>${fm(retPlazo+retMetas)}/año</strong> incluso si el ganado se pierde completamente. La diversificación es tu red de seguridad.
-    </div>`:`<div style="text-align:center;color:var(--tx3);padding:20px;">Sin capital activo en ganado registrado.</div>`}
-  </div>
-  ${renderSimuladorHTML(capGanado,capPlazo,capMetasHoy,capMetasFin)}`;
+`;
 }
 
-
-// ════════════════════════════════════════
-//  ESTRATEGIA IC 2027 · DESTINO CAPITAL
-// ════════════════════════════════════════
-function renderSimuladorHTML(cG,cP,cMHoy,cMFin){
-  const r_cpn=0.065/12, r_gye=0.004;
-  const cpnFV=800*((Math.pow(1+r_cpn,12)-1)/r_cpn);
-  const gyeFV=300*((Math.pow(1+r_gye,12)-1)/r_gye);
-  const cpnInt=Math.round(cpnFV-9600);
-  const gyeInt=Math.round(gyeFV-3600);
-  const totalStaging=cpnFV+gyeFV;
-  const totalInt=cpnInt+gyeInt;
-  const pGanOpt2=Math.round(gyeFV/totalStaging*100);
-  const pPFOpt2=Math.round(cpnFV/totalStaging*100);
-  const opts=[
-    {label:'Todo → PF CPN',sub:'Sin tocar nada',tasa:'7.0%',color:'var(--ok)',retAno2:totalStaging*0.07,capFin:totalStaging*1.07,riesgo:'Bajo',pctGan:0,pctPF:100},
-    {label:'CPN → PF · GYE → Ganado',sub:'Riesgo mixto',tasa:'7% / 10.8%',color:'var(--warn)',retAno2:cpnFV*0.07+gyeFV*0.108,capFin:cpnFV*1.07+gyeFV*1.108,riesgo:'Mixto',pctGan:pGanOpt2,pctPF:pPFOpt2},
-    {label:'Todo → Ganado',sub:'Máximo rendimiento',tasa:'10.8%',color:'var(--err)',retAno2:totalStaging*0.108,capFin:totalStaging*1.108,riesgo:'Alto',pctGan:100,pctPF:0},
-  ];
-  const difGanVsPF=Math.round(gyeFV*0.108-gyeFV*0.07);
-  return `
-  <div class="card" style="--ca:#9f7aea;margin-top:6px;">
-    <div class="cl" style="margin-bottom:10px;">&#128202; Estrategia IC 2027 &middot; &iquest;D&oacute;nde enviar el capital acumulado?</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
-      <div style="background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);border-radius:9px;padding:10px 12px;">
-        <div style="font-size:10px;color:var(--tx3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;">CPN Mis D&eacute;cimos &middot; $800/mes &middot; 6.5%</div>
-        <div class="mono" style="font-size:20px;color:var(--gold);">${fm(cpnFV)}</div>
-        <div style="font-size:11px;color:var(--tx3);margin-top:2px;">Inter&eacute;s: <span style="color:var(--ok);">+${fm(cpnInt)}</span> &middot; Disponible dic 2027</div>
-      </div>
-      <div style="background:rgba(74,222,128,.06);border:1px solid rgba(74,222,128,.15);border-radius:9px;padding:10px 12px;">
-        <div style="font-size:10px;color:var(--tx3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;">GYE IC &middot; $300/mes &middot; 4.8% &middot; Emergencias</div>
-        <div class="mono" style="font-size:20px;color:var(--ok);">${fm(gyeFV)}</div>
-        <div style="font-size:11px;color:var(--tx3);margin-top:2px;">Inter&eacute;s: <span style="color:var(--ok);">+${fm(gyeInt)}</span> &middot; Disponible dic 2027</div>
-      </div>
-    </div>
-    <div style="font-size:11px;color:var(--tx3);margin-bottom:12px;padding:8px 10px;background:rgba(159,122,234,.06);border-radius:8px;border:1px solid rgba(159,122,234,.15);">
-      Capital total acumulado dic 2027: <span class="mono" style="color:var(--gold);font-weight:600;">${fm(totalStaging)}</span> &middot; Inter&eacute;s staging a&ntilde;o 1: <span style="color:var(--ok);">+${fm(totalInt)}</span>
-    </div>
-    <div style="overflow-x:auto;">
-    <table>
-      <thead><tr>
-        <th>Destino &middot; Dic 2027</th>
-        <th class="tc">Tasa</th>
-        <th class="tc">Riesgo</th>
-        <th class="tc" style="color:var(--warn);">% Ganado</th>
-        <th class="tc" style="color:var(--ok);">% PF</th>
-        <th class="tr">Retorno a&ntilde;o 2</th>
-        <th class="tr">Inter&eacute;s total 24m</th>
-        <th class="tr" style="color:var(--gold);">Capital Dic 2028</th>
-      </tr></thead>
-      <tbody>
-        ${opts.map(o=>`<tr>
-          <td><strong style="color:${o.color};">${o.label}</strong><br><span style="font-size:10px;color:var(--tx3);">${o.sub}</span></td>
-          <td class="mono tc" style="color:${o.color};">${o.tasa}</td>
-          <td class="tc" style="font-size:11px;color:${o.color};">${o.riesgo}</td>
-          <td class="mono tc" style="color:var(--warn);font-weight:700;">${o.pctGan}%</td>
-          <td class="mono tc" style="color:var(--ok);font-weight:700;">${o.pctPF}%</td>
-          <td class="mono tr pos">+${fm(o.retAno2)}</td>
-          <td class="mono tr pos">+${fm(totalInt+o.retAno2)}</td>
-          <td class="mono tr" style="color:var(--gold);font-weight:600;">${fm(o.capFin)}</td>
-        </tr>`).join('')}
-      </tbody>
-    </table>
-    </div>
-    <div style="margin-top:10px;font-size:11px;color:var(--tx3);padding:8px 10px;background:rgba(74,222,128,.06);border-radius:8px;border:1px solid rgba(74,222,128,.15);">
-      &#128161; <strong style="color:var(--ok);">Decisi&oacute;n clave dic 2027:</strong> Enviar el GYE (${fm(gyeFV)}) a Ganado en vez de PF genera <strong style="color:var(--ok);">+${fm(difGanVsPF)} extra</strong> al a&ntilde;o. Eval&uacute;a seg&uacute;n el estado de la operaci&oacute;n ganadera en ese momento.
-    </div>
-  </div>`;
-}
 
 // ════════════════════════════════════════
 //  INIT

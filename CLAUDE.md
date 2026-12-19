@@ -133,6 +133,12 @@ escribir en `hist` directamente.
   que el total de egresos y el cash cuadren.
 - La TC **no se proyecta**. Se espera el estado de cuenta real; el usuario no
   quiere estimaciones ahí.
+- El estado de la TC cortado a mediados del mes se cuenta como **pagado en ese
+  mismo mes**, aunque el banco permita pagarlo hasta el día 5 del siguiente:
+  el efectivo del mes debe cubrir la tarjeta, y si no alcanza se toma del fondo
+  de emergencia, no del sueldo del mes siguiente (decisión del usuario,
+  19-dic-2026). Un cierre de mes negativo es real, no un error: no cambiar la
+  regla ni volver a preguntarla.
 - Notion fuera de la documentación de este y los demás proyectos.
 - Paleta verde esmeralda.
 

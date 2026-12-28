@@ -163,6 +163,23 @@ def capital_meta(meta, yr, mi):
     return round(total, 2)
 
 
+def aporte_programado(db, yr, mi):
+    """[(meta, aporte)] que siguen al cierre de (yr, mi): el tramo vigente el MES SIGUIENTE.
+    La proyeccion arranca el mes siguiente; con el tramo del propio mes, una meta nueva que
+    empieza el dia 1 quedaba fuera y la fecha de la finca salia muy tarde (dic-2026).
+    No cuenta las metas cuyo plazo ya termino: su reemplazo tiene ficha propia."""
+    y, m = (yr + 1, 0) if mi == 11 else (yr, mi + 1)
+    out = []
+    for meta in db.get('inv', {}).get('metas', []) or []:
+        fi = meta.get('fi')
+        if fi and (y * 12 + m) - (int(fi[:4]) * 12 + int(fi[5:7]) - 1) >= int(meta.get('plazo') or 12):
+            continue
+        a = tramo_vigente(meta, y, m)
+        if a > 0:
+            out.append((meta, a))
+    return out
+
+
 def patrimonio(db, yr, mi):
     """Capital invertido al cierre del mes, por instrumento."""
     lim = '%04d-%02d-31' % (yr, mi + 1)
@@ -258,7 +275,7 @@ def main():
         tasas.append(m.get('tasaA', 0)); pesos.append(capital_meta(m, yr, mi))
     tasa_prom = round(sum(t * w for t, w in zip(tasas, pesos)) / sum(pesos), 2) if sum(pesos) else 0
 
-    aporte_mes = round(sum(e['aporte'] for e in esperado), 2)
+    aporte_mes = round(sum(a for _, a in aporte_programado(db, yr, mi)), 2)
     meses, fecha = proyeccion_finca(pat['total'], aporte_mes, tasa_prom, yr, mi)
     meses_p = fecha_p = None
     if comparable:

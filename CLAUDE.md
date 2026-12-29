@@ -411,6 +411,20 @@ En el archivo privado de Google Drive (`finanzas_privado_AAAA-MM-DD.md`, el más
 reciente). Al cerrar una etapa, crear uno nuevo con la fecha del día y el contenido
 completo actualizado (el conector de Drive no reescribe archivos).
 
+**Cada acuerdo se anota el mismo día, ida y vuelta entre la nube y la PC (28-dic-2026).** Ningún chat ve al otro
+(nube, PC, rutina programada): todos escriben y leen los acuerdos en la carpeta `Finanzas` de Drive.
+
+- **Escribir:** todo lo que el usuario decida o cambie en el chat y que no quede en la app ni en este repo se anota
+  antes de cerrar la respuesta, sin que él lo pida, en un archivo corto `finanzas_acuerdo_AAAA-MM-DD_<nube|pc>_<tema>.md`
+  (hora de Ecuador): qué se decidió, por qué y qué plan reemplaza. Al cerrar una etapa se incorporan al archivo
+  privado completo. Decirle en una línea que quedó anotado o, si el conector de Drive no está, que **no** quedó.
+- **Leer:** antes de responder sobre su situación o sus planes, **también en un chat que ya estaba abierto**, buscar en
+  Drive `title contains 'finanzas_privado' or title contains 'finanzas_acuerdo'` (por fecha de modificación) y leer el
+  privado más reciente y los acuerdos posteriores a él. Si algo se contradice, vale lo más reciente. Bajarlos con
+  `download_file_content`; `read_file_content` devuelve vacío un archivo recién creado y corta los largos.
+- **No pedirle lo que la sesión puede hacer:** ni llevar mensajes de un chat a otro, ni repetir lo ya acordado.
+- Nunca escribir el acuerdo en un commit ni en este repo si trae datos personales: es público.
+
 ---
 
 ## Dónde se trabaja (corregido 12-dic-2026: principal en la PC, la nube es respaldo)

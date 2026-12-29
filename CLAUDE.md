@@ -422,6 +422,8 @@ completo actualizado (el conector de Drive no reescribe archivos).
   Drive `title contains 'finanzas_privado' or title contains 'finanzas_acuerdo'` (por fecha de modificación) y leer el
   privado más reciente y los acuerdos posteriores a él. Si algo se contradice, vale lo más reciente. Bajarlos con
   `download_file_content`; `read_file_content` devuelve vacío un archivo recién creado y corta los largos.
+- **Ponerse al día:** la primera vez que un chat que ya existía lea esta regla, anota también, sin que él lo pida, lo
+  acordado en ese chat desde el último archivo privado y que no esté en la app, en este repo ni en Drive.
 - **No pedirle lo que la sesión puede hacer:** ni llevar mensajes de un chat a otro, ni repetir lo ya acordado.
 - Nunca escribir el acuerdo en un commit ni en este repo si trae datos personales: es público.
 

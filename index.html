@@ -825,8 +825,8 @@ function renderConexionEstado(){
   }
 }
 const SK='finanzas_drive_v1';
-const APP_VERSION='2026-12-19'; // interno: caché y control de versión entre equipos; no se muestra
-const APP_FECHA='2026-12-19'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
+const APP_VERSION='2026-12-30'; // interno: caché y control de versión entre equipos; no se muestra
+const APP_FECHA='2026-12-30'; // fecha de publicación: es lo que ve el usuario («App actualizada …»)
 // El ahorro mensual esperado ya NO es una constante: se deriva del tramo vigente de
 // cada meta (ver ahorrosEsperadosMes). Si cambia un tramo, el esperado se actualiza solo.
 const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -2687,8 +2687,26 @@ function guardarFijos(){
   db.fijos=nuevos;
   save();closeModal();refreshDash();toast('✅ Fijos guardados');
 }
+// Opciones del año: de 2024 al año en curso o al último año con datos (movimientos o estados de
+// la TC). Se arman de nuevo en cada refresco: al arrancar todavía no llegaron los datos de la hoja,
+// y los registros del mes siguiente (fecha día 1 desde el día 26) pueden abrir un año nuevo
+// en plena sesión. Conserva el año elegido.
+function poblarAnios(){
+  const el=document.getElementById('dYear');if(!el)return;
+  const anios=[new Date().getFullYear()]
+    .concat((db.movimientos||[]).map(m=>parseInt(String(m.fecha||'').slice(0,4))||0))
+    .concat((db.tcPagos||[]).map(p=>p.anyo||0));
+  const ultimo=Math.max(...anios);
+  const ult=el.options.length?parseInt(el.options[el.options.length-1].value):0;
+  if(ult===ultimo&&el.options.length)return;
+  const sel=el.value;
+  el.innerHTML='';
+  for(let a=2024;a<=ultimo;a++){const o=document.createElement('option');o.value=String(a);o.text=String(a);el.appendChild(o);}
+  if(sel&&[...el.options].some(o=>o.value===sel))el.value=sel;
+}
 function refreshDash(){
   renderBackupEstado(); // depende de db: debe repintarse con cada refresco, no una sola vez al arrancar
+  poblarAnios();
   if(typeof pnRefrescar==='function')pnRefrescar(); // todo lo que refresca el Dashboard refresca el Panel
   const yr=parseInt(document.getElementById('dYear').value);
   const mi=parseInt(document.getElementById('dMonth').value);
@@ -5694,11 +5712,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   const dYear=document.getElementById('dYear');
   const dMonth=document.getElementById('dMonth');
   if(dYear){
-    // Opciones de 2024 al año en curso (o al último año con datos). Antes eran fijas
-    // hasta 2026 y desde enero de 2027 no se podía ver ni editar el año nuevo.
-    const _ultimo=Math.max(now.getFullYear(),...((db.movimientos||[]).map(m=>parseInt(String(m.fecha||'').slice(0,4))||0)));
-    dYear.innerHTML='';
-    for(let a=2024;a<=_ultimo;a++){const o=document.createElement('option');o.value=String(a);o.text=String(a);dYear.appendChild(o);}
+    poblarAnios();
     const yr=now.getFullYear().toString();
     dYear.value=yr;
     let found=false;

@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 14-dic-2026** (interno 2026-12-14h)
+Última publicación: **App actualizada 30-dic-2026** (interno 2026-12-30)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -201,6 +201,7 @@ al importar el PDF. Ampliarlo cuando aparezcan comercios nuevos en "Otros".
 | El Panel no reflejaba la TC recién importada | Solo se repintaba al cambiar de pestaña o con `repintarTodo`; `sincronizar()` y otros caminos refrescaban solo el Dashboard. Y la gráfica de cash mostraba la TC solo como un salto al final del mes | v47: `pnRefrescar()` (agrupado, solo si el Panel está a la vista) desde `save()`, `refreshDash()` y `confirmarTC()`; línea «💳 Descontando la tarjeta» con cada consumo del estado en su día real, que cierra en `cashRealFinMes` |
 | Gastos de lote de la Bitácora («gll_…») contados como consumo («Ganado») en vez de reinversión | Ganadería los manda con `categoria:'Reinversión'` y `flujoInv:true`, pero `syncEgresosGanaderia` del Apps Script (hasta v5) fijaba `'Ganado'` y descartaba `flujoInv` | v48: `migrarGllReinversionV48()` repara los existentes (solo categoría y `flujoInv`); `esFlujoInv` y `es_flujo_inv` del reporte reconocen el prefijo `gll_` aunque un script viejo los reescriba; Apps Script v6 respeta `categoria`/`flujoInv` del egreso (cambio en Drive, lo pega el usuario). Verificado: cash de may–nov idéntico; solo pasan de Imprevistos a flujo de inversiones |
 | Ahorro de ago-2026 varias veces mayor que el ingreso (tasa de ahorro inflada) | Los cobros del lote vendido ya eran flujo de inversiones, pero los plazos fijos abiertos con ellos se anotaron como ahorro ordinario («Otros Ahorros», «Ahorros Banco Guayaquil») | v49: `migrarReinversionAgo26V49()` (bandera `_migReinvAgo26`) pasa a «Reinversión» con `flujoInv` los egresos de ahorro de ago-2026 anotados desde el primer cobro del lote, con tope en lo cobrado, y recalcula ese mes. El ahorro mensual no se toca. Verificado: cash de may–nov idéntico; el ahorro de agosto queda igual al esperado. **Al reinvertir un retorno, registrarlo como «Reinversión», no como ahorro** |
+| No se podía elegir 2027 en el Dashboard aunque ya había registros de enero (sueldo y ahorros con fecha día 1) | Las opciones del año se armaban una sola vez al abrir, antes de que llegaran los datos de la hoja | 30-dic-2026: `poblarAnios()` al arrancar y en cada `refreshDash()`: de 2024 al último año con movimientos o estados de TC, conservando el año elegido |
 
 ### Sincronización desde v42 (auditoría del 15-nov-2026, hallazgos F1–F9)
 

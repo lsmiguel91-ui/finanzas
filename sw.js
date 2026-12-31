@@ -2,7 +2,7 @@
 // El nombre del caché lleva la versión de la app: al publicar una versión nueva
 // cambia el nombre, se descarta el caché viejo y el teléfono deja de quedarse
 // pegado en una versión anterior.
-const VERSION = '2026-12-30b';
+const VERSION = '2026-12-30c';
 const CACHE = 'finanzas-' + VERSION;
 
 // Lo mínimo para que la app abra sin señal.
@@ -10,9 +10,9 @@ const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png',
+  './icon-ojo-192.png',
+  './icon-ojo-512.png',
+  './icon-ojo-maskable-512.png',
 ];
 
 self.addEventListener('install', e => {

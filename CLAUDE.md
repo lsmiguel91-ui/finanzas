@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 30-dic-2026** (interno 2026-12-30b: ícono nuevo, el ojo dorado del logo personal con las barras en un círculo abajo a la derecha; el de 32 px va sin el círculo)
+Última publicación: **App actualizada 30-dic-2026** (interno 2026-12-30c: ícono nuevo, el ojo dorado del logo personal con las barras en un círculo abajo a la derecha; el de 32 px va sin el círculo)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
@@ -459,3 +459,5 @@ completo actualizado (el conector de Drive no reescribe archivos).
   (problema, causa, solución, ¿aprueba?).
 - **Repo público:** ningún dato personal, id ni cifra en el repo; van al archivo
   privado de Drive.
+
+**Al cambiar el ícono, cambiar también el nombre de los archivos** (manifest y sw.js; hoy `icon-ojo-*.png`): Chrome no actualiza el ícono de la app ya instalada si la dirección es la misma (30-dic-2026).

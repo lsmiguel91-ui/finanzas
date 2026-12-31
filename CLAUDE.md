@@ -3,7 +3,7 @@
 App de control de ingresos, egresos e inversiones. Un solo archivo HTML
 sincronizado con Google Sheets vía Apps Script, publicado como PWA.
 
-Última publicación: **App actualizada 30-dic-2026** (interno 2026-12-30)
+Última publicación: **App actualizada 30-dic-2026** (interno 2026-12-30b: ícono nuevo, el ojo dorado del logo personal con las barras en un círculo abajo a la derecha; el de 32 px va sin el círculo)
 
 > **El repositorio es público.** Aquí no van cifras, ids de archivos ni datos del
 > usuario: todo eso está en el archivo privado de Google Drive `finanzas_privado_AAAA-MM-DD.md`
